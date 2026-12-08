@@ -30,6 +30,9 @@ export async function GET(request: NextRequest) {
           min: cop(price.min),
           max: cop(price.max),
         },
+        byFinish: Object.fromEntries(
+          Object.entries(price.byFinish).map(([k, usd]) => [k, cop(usd)]),
+        ),
       },
       { headers: { "Cache-Control": "public, max-age=3600, s-maxage=21600" } },
     );

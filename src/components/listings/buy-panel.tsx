@@ -4,7 +4,8 @@ import { useState } from "react";
 
 import {
   formatCOP,
-  languageLabel,
+  variantKey,
+  variantLabel,
   whatsappLink,
   type LanguageVariant,
 } from "@/lib/listings";
@@ -12,8 +13,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * Compra de una carta suelta: el comprador elige el idioma (cada uno con su
- * precio y stock) y el mensaje de WhatsApp a la tienda lo menciona.
+ * Compra de una carta suelta: el comprador elige idioma + acabado (cada
+ * variante con su precio y stock) y el mensaje de WhatsApp lo menciona.
  */
 export function BuyPanel({
   variants,
@@ -34,28 +35,29 @@ export function BuyPanel({
 }) {
   const inStock = variants.filter((v) => v.quantity > 0);
   const [selected, setSelected] = useState<string | null>(
-    inStock.length === 1 ? inStock[0].language : null,
+    inStock.length === 1 ? variantKey(inStock[0]) : null,
   );
-  const choice = inStock.find((v) => v.language === selected) ?? null;
+  const choice = inStock.find((v) => variantKey(v) === selected) ?? null;
 
   const message = choice
-    ? `Hola, quiero comprar "${cardName}" en ${languageLabel(choice.language).toLowerCase()} (${formatCOP(choice.price_cop)}). Lo vi aquí: ${listingUrl}`
+    ? `Hola, quiero comprar "${cardName}" (${variantLabel(choice)}, ${formatCOP(choice.price_cop)}). Lo vi aquí: ${listingUrl}`
     : "";
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-col gap-2" role="radiogroup" aria-label="Idioma">
+      <ul className="flex flex-col gap-2" role="radiogroup" aria-label="Variante">
         {variants.map((v) => {
           const soldOut = v.quantity <= 0;
-          const active = v.language === selected;
+          const key = variantKey(v);
+          const active = key === selected;
           return (
-            <li key={v.language}>
+            <li key={key}>
               <button
                 type="button"
                 role="radio"
                 aria-checked={active}
                 disabled={soldOut || ownerView}
-                onClick={() => setSelected(v.language)}
+                onClick={() => setSelected(key)}
                 className={cn(
                   "flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors",
                   active
@@ -66,7 +68,7 @@ export function BuyPanel({
               >
                 <span>
                   <span className="block text-sm font-medium">
-                    {languageLabel(v.language)}
+                    {variantLabel(v)}
                   </span>
                   <span className="block text-xs text-muted-foreground">
                     {soldOut
@@ -102,13 +104,12 @@ export function BuyPanel({
             target="_blank"
             rel="noopener noreferrer"
           >
-            Comprar en {languageLabel(choice.language).toLowerCase()} por
-            WhatsApp
+            Comprar por WhatsApp
           </a>
         </Button>
       ) : (
         <Button className="w-full" disabled>
-          Elige el idioma
+          Elige idioma y acabado
         </Button>
       )}
     </div>

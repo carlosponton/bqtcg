@@ -93,32 +93,76 @@ export function whatsappLink(phone: string, message: string): string {
   return `https://wa.me/${normalizeWhatsapp(phone)}?text=${encodeURIComponent(message)}`;
 }
 
-// --- Precio y cantidad por idioma (cartas sueltas) -------------------------
+// --- Precio y cantidad por idioma y acabado (cartas sueltas) ---------------
 
-/** Una variante de idioma de un anuncio: cuántas hay y a qué precio. */
+/**
+ * Acabados físicos de una misma carta (mismo número). Full Art / Illustration
+ * Rare no van aquí: son cartas distintas del catálogo. `tcgplayer` = clave del
+ * precio de referencia de TCGplayer que le corresponde.
+ */
+export const FINISHES = [
+  { value: "normal", label: "Normal", short: "Normal", tcgplayer: "normal" },
+  { value: "holo", label: "Holo", short: "Holo", tcgplayer: "holofoil" },
+  { value: "reverse", label: "Reverse Holo", short: "Reverse", tcgplayer: "reverse-holofoil" },
+  { value: "pokeball", label: "Reverse Poké Ball", short: "Poké Ball", tcgplayer: "reverse-holofoil" },
+  { value: "masterball", label: "Reverse Master Ball", short: "Master Ball", tcgplayer: "reverse-holofoil" },
+  { value: "cosmos", label: "Holo Cosmos", short: "Cosmos", tcgplayer: "holofoil" },
+  { value: "first_edition", label: "1.ª edición", short: "1.ª ed.", tcgplayer: "1st-edition-holofoil" },
+] as const;
+
+export const DEFAULT_FINISH = "normal";
+
+export function finishLabel(value: string | null | undefined, short = false): string {
+  const f = FINISHES.find((x) => x.value === value);
+  if (!f) return value ?? "";
+  return short ? f.short : f.label;
+}
+
+/** Una variante de un anuncio: idioma + acabado, cuántas hay y a qué precio. */
 export type LanguageVariant = {
   language: string;
+  finish: string;
   quantity: number;
   price_cop: number;
 };
 
-const LANGUAGE_VALUES: readonly string[] = LANGUAGES.map((l) => l.value);
+/** "Inglés · Reverse Holo" (el acabado normal no se nombra). */
+export function variantLabel(v: Pick<LanguageVariant, "language" | "finish">): string {
+  const lang = languageLabel(v.language);
+  return v.finish && v.finish !== DEFAULT_FINISH
+    ? `${lang} · ${finishLabel(v.finish)}`
+    : lang;
+}
 
-/** Lee `listings.language_variants` (jsonb) descartando lo que no sea válido. */
+export const variantKey = (v: Pick<LanguageVariant, "language" | "finish">) =>
+  `${v.language}|${v.finish}`;
+
+const LANGUAGE_VALUES: readonly string[] = LANGUAGES.map((l) => l.value);
+const FINISH_VALUES: readonly string[] = FINISHES.map((f) => f.value);
+
+/**
+ * Lee `listings.language_variants` (jsonb) descartando lo que no sea válido.
+ * Las variantes guardadas antes de los acabados se leen como "normal".
+ */
 export function parseLanguageVariants(raw: unknown): LanguageVariant[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
   const out: LanguageVariant[] = [];
   for (const v of raw) {
     if (!v || typeof v !== "object") continue;
-    const { language, quantity, price_cop } = v as Record<string, unknown>;
+    const { language, finish, quantity, price_cop } = v as Record<string, unknown>;
     if (typeof language !== "string" || !LANGUAGE_VALUES.includes(language)) continue;
-    if (seen.has(language)) continue;
+    const fin =
+      typeof finish === "string" && FINISH_VALUES.includes(finish)
+        ? finish
+        : DEFAULT_FINISH;
+    const key = `${language}|${fin}`;
+    if (seen.has(key)) continue;
     const q = Number(quantity);
     const p = Number(price_cop);
     if (!Number.isInteger(q) || q < 0 || !Number.isFinite(p) || p <= 0) continue;
-    seen.add(language);
-    out.push({ language, quantity: q, price_cop: Math.round(p) });
+    seen.add(key);
+    out.push({ language, finish: fin, quantity: q, price_cop: Math.round(p) });
   }
   return out;
 }
@@ -138,7 +182,14 @@ export function listingVariants(l: {
   if (l.price_cop == null) return [];
   const langs = (l.languages ?? []).filter((x) => x !== ANY_LANGUAGE);
   if (langs.length === 1) {
-    return [{ language: langs[0], quantity: l.quantity, price_cop: l.price_cop }];
+    return [
+      {
+        language: langs[0],
+        finish: DEFAULT_FINISH,
+        quantity: l.quantity,
+        price_cop: l.price_cop,
+      },
+    ];
   }
   return [];
 }
@@ -152,7 +203,7 @@ export function variantsTotals(variants: LanguageVariant[]): {
   const inStock = variants.filter((v) => v.quantity > 0);
   const base = inStock.length > 0 ? inStock : variants;
   return {
-    languages: variants.map((v) => v.language),
+    languages: [...new Set(variants.map((v) => v.language))],
     quantity: Math.max(1, variants.reduce((n, v) => n + v.quantity, 0)),
     price_cop: base.length ? Math.min(...base.map((v) => v.price_cop)) : null,
   };

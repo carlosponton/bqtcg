@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   conditionLabel,
   DECK_LABEL,
+  finishLabel,
   formatCOP,
   languagesLabel,
 } from "@/lib/listings";
@@ -59,6 +60,9 @@ export function ListingCard({ item }: { item: ListingListItem }) {
 
           <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
             {languagesLabel(item.languages)}
+            {item.finishes.length
+              ? ` · ${item.finishes.map((f) => finishLabel(f, true)).join(", ")}`
+              : ""}
             {item.condition ? ` · ${conditionLabel(item.condition).split(" ")[0]}` : ""}
           </p>
         </div>

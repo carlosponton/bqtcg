@@ -3,7 +3,7 @@
  * de la página y el componente cliente de filtros). Sin acceso a base de datos.
  */
 
-import { LANGUAGES } from "@/lib/listings";
+import { FINISHES, LANGUAGES } from "@/lib/listings";
 
 export const PAGE_SIZE = 24;
 
@@ -26,6 +26,7 @@ export type ExploreParams = {
   q: string;
   format: ExploreFormat | null;
   language: string | null;
+  finish: string | null;
   condition: string | null;
   priceMin: number | null;
   priceMax: number | null;
@@ -57,6 +58,9 @@ export function parseExploreParams(sp: RawSearchParams): ExploreParams {
     language: LANGUAGES.some((l) => l.value === one(sp.idioma))
       ? one(sp.idioma)
       : null,
+    finish: FINISHES.some((f) => f.value === one(sp.acabado))
+      ? one(sp.acabado)
+      : null,
     condition: one(sp.estado) || null,
     priceMin: toPositiveInt(one(sp.precio_min)),
     priceMax: toPositiveInt(one(sp.precio_max)),
@@ -73,6 +77,7 @@ export function hasActiveFilters(p: ExploreParams): boolean {
     p.q ||
       p.format ||
       p.language ||
+      p.finish ||
       p.condition ||
       p.priceMin != null ||
       p.priceMax != null,
@@ -87,6 +92,7 @@ export function exploreParamsToQuery(
   if (p.q) qs.set("q", p.q);
   if (p.format) qs.set("formato", p.format);
   if (p.language) qs.set("idioma", p.language);
+  if (p.finish) qs.set("acabado", p.finish);
   if (p.condition) qs.set("estado", p.condition);
   if (p.priceMin != null) qs.set("precio_min", String(p.priceMin));
   if (p.priceMax != null) qs.set("precio_max", String(p.priceMax));

@@ -189,6 +189,16 @@ vive en `feat/rediseño-el-cambista`.)
   `variants` en JSON) en publicar/editar; `BuyPanel` en `/anuncio/[id]` (el
   comprador elige idioma, el WhatsApp lo menciona); tarjetas con "desde". Los
   decks siguen con un precio + `LanguageMultiPicker`.
+- **Acabados (2026-12-09)**: cada variante es idioma **+ acabado**
+  (`finish` dentro del mismo jsonb, sin migración; las variantes viejas se leen
+  como `normal`). `FINISHES` en `@/lib/listings` = normal, holo, reverse,
+  pokeball, masterball, cosmos, first_edition (Full Art / IR no: son otra carta
+  del catálogo), cada uno con su clave de TCGplayer; `variantKey` =
+  `idioma|acabado` (único por anuncio), `variantLabel` = "Inglés · Reverse
+  Holo". `/api/cards/price` devuelve además `byFinish` (COP por acabado) y el
+  "usar" de `PriceHint` pone a cada fila el de su acabado. Filtro `?acabado=`
+  en `/explorar` (`language_variants @> [{"finish": X}]`). Referencia de
+  formato: lacuevadenick.com (un producto por acabado/idioma/estado).
 
 - Fase 0 (hecha): scaffold, auth email + Google, `profiles` + RLS, onboarding, shell.
 - Fase 1 slice 1 (hecha): catálogo + colección + publicar + detalle.

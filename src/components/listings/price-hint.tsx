@@ -9,6 +9,8 @@ type PriceData = {
   finish?: string;
   updatedAt?: string | null;
   cop?: { market: number; min: number; max: number };
+  /** COP por acabado de TCGplayer (normal, holofoil, reverse-holofoil…) */
+  byFinish?: Record<string, number>;
 };
 
 const FINISH_LABEL: Record<string, string> = {
@@ -29,7 +31,7 @@ export function PriceHint({
 }: {
   cardId: string;
   /** si se da, "usar" llama aquí en vez de llenar el input `#price_cop` */
-  onUse?: (market: number) => void;
+  onUse?: (market: number, byFinish: Record<string, number>) => void;
 }) {
   const [data, setData] = useState<PriceData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -61,10 +63,11 @@ export function PriceHint({
   const { market, min, max } = data.cop;
   const hasRange = max - min > market * 0.15;
   const finishLabel = FINISH_LABEL[data.finish ?? ""] ?? data.finish;
+  const finishes = Object.entries(data.byFinish ?? {});
 
   function useAsPrice() {
     if (onUse) {
-      onUse(market);
+      onUse(market, data?.byFinish ?? {});
       return;
     }
     const input = document.getElementById(
@@ -88,7 +91,15 @@ export function PriceHint({
           usar
         </button>
       </p>
-      {hasRange ? (
+      {finishes.length > 1 ? (
+        <p className="mt-0.5 text-muted-foreground">
+          Por acabado:{" "}
+          {finishes
+            .map(([k, v]) => `${FINISH_LABEL[k] ?? k} ≈ ${formatCOP(v)}`)
+            .join(" · ")}
+          {onUse ? ". “usar” pone a cada fila el de su acabado." : "."}
+        </p>
+      ) : hasRange ? (
         <p className="mt-0.5 text-muted-foreground">
           Varía según el acabado: {formatCOP(min)} – {formatCOP(max)}.
         </p>

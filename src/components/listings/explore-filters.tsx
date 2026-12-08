@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 
-import { LANGUAGES, CONDITIONS } from "@/lib/listings";
+import { CONDITIONS, FINISHES, LANGUAGES } from "@/lib/listings";
 import {
   EXPLORE_FORMATS,
   EXPLORE_SORTS,
@@ -28,6 +28,7 @@ export function ExploreFilters() {
     Boolean(params.get("q")) ||
     Boolean(params.get("formato")) ||
     Boolean(params.get("idioma")) ||
+    Boolean(params.get("acabado")) ||
     Boolean(params.get("estado")) ||
     Boolean(params.get("precio_min")) ||
     Boolean(params.get("precio_max"));
@@ -94,6 +95,20 @@ export function ExploreFilters() {
           {LANGUAGES.map((l) => (
             <option key={l.value} value={l.value}>
               {l.label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={params.get("acabado") ?? ""}
+          onChange={(e) => push({ acabado: e.target.value })}
+          className={FIELD}
+          aria-label="Acabado"
+        >
+          <option value="">Acabado</option>
+          {FINISHES.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
             </option>
           ))}
         </select>

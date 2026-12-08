@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 
-import { LANGUAGES, type LanguageVariant } from "@/lib/listings";
+import {
+  DEFAULT_FINISH,
+  FINISHES,
+  LANGUAGES,
+  variantKey,
+  type LanguageVariant,
+} from "@/lib/listings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,18 +18,26 @@ import { PriceHint } from "@/components/listings/price-hint";
 const FIELD =
   "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
-type Row = { key: number; language: string; quantity: string; price: string };
+type Row = {
+  key: number;
+  language: string;
+  finish: string;
+  quantity: string;
+  price: string;
+};
 
 let nextKey = 0;
 const toRow = (v: Partial<LanguageVariant>): Row => ({
   key: nextKey++,
   language: v.language ?? "",
+  finish: v.finish ?? DEFAULT_FINISH,
   quantity: v.quantity != null ? String(v.quantity) : "1",
   price: v.price_cop != null ? String(v.price_cop) : "",
 });
 
 /**
- * Idiomas de una carta suelta, cada uno con su cantidad y su precio. Escribe
+ * Variantes de una carta suelta (idioma + acabado), cada una con su cantidad
+ * y su precio. Escribe
  * el resultado como JSON en un `<input type="hidden" name="variants">`, que
  * leen tanto `PublishForm` (FormData en su `onSubmit`) como `updateListing`.
  * Las filas incompletas se mandan igual; la validación es del servidor.
@@ -43,30 +57,48 @@ export function LanguageVariantsEditor({
     (defaultVariants.length ? defaultVariants : [{ language: "es" }]).map(toRow),
   );
 
-  const used = new Set(rows.map((r) => r.language));
-  const free = LANGUAGES.filter((l) => !used.has(l.value));
+  const used = new Set(rows.map(variantKey));
+  const duplicated = used.size < rows.length;
+
+  /** Siguiente combinación libre: mismo idioma de la última fila con otro
+   *  acabado; si ya están todos, otro idioma en acabado normal. */
+  function nextFree(): { language: string; finish: string } | null {
+    const last = rows[rows.length - 1];
+    const langs = last
+      ? [last.language, ...LANGUAGES.map((l) => l.value).filter((l) => l !== last.language)]
+      : LANGUAGES.map((l) => l.value);
+    for (const language of langs) {
+      for (const f of FINISHES) {
+        if (!used.has(`${language}|${f.value}`)) return { language, finish: f.value };
+      }
+    }
+    return null;
+  }
 
   function update(key: number, patch: Partial<Row>) {
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   }
 
   function addRow() {
-    const lang = free[0]?.value ?? "";
-    const price = rows.find((r) => r.price)?.price;
-    setRows((prev) => [...prev, toRow({ language: lang, price_cop: price ? Number(price) : undefined })]);
+    const next = nextFree();
+    if (!next) return;
+    setRows((prev) => [...prev, toRow({ ...next, quantity: 1 })]);
   }
 
-  function useReference(market: number) {
-    // Rellena los precios vacíos (o todos, si sólo hay una fila).
+  function useReference(market: number, byFinish: Record<string, number>) {
+    // Cada fila toma la referencia de su acabado (si TCGplayer la tiene).
     setRows((prev) =>
-      prev.map((r) =>
-        prev.length === 1 || !r.price ? { ...r, price: String(market) } : r,
-      ),
+      prev.map((r) => {
+        const key = FINISHES.find((f) => f.value === r.finish)?.tcgplayer;
+        const ref = (key && byFinish[key]) || market;
+        return { ...r, price: String(ref) };
+      }),
     );
   }
 
   const payload = rows.map((r) => ({
     language: r.language,
+    finish: r.finish,
     quantity: Number(r.quantity),
     price_cop: Number(r.price),
   }));
@@ -76,7 +108,7 @@ export function LanguageVariantsEditor({
       <input type="hidden" name="variants" value={JSON.stringify(payload)} />
 
       <div className="flex items-baseline justify-between gap-2">
-        <Label>Idioma, cantidad y precio</Label>
+        <Label>Idioma, acabado, cantidad y precio</Label>
         <span className="text-xs text-muted-foreground">Precio en COP</span>
       </div>
 
@@ -84,7 +116,7 @@ export function LanguageVariantsEditor({
         {rows.map((r) => (
           <li
             key={r.key}
-            className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)_minmax(0,1fr)_auto] items-center gap-2"
+            className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 rounded-lg border p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_4.5rem_minmax(0,1fr)_auto] sm:border-0 sm:p-0"
           >
             <select
               aria-label="Idioma"
@@ -92,20 +124,42 @@ export function LanguageVariantsEditor({
               onChange={(e) => update(r.key, { language: e.target.value })}
               className={FIELD}
             >
-              {LANGUAGES.filter(
-                (l) => l.value === r.language || !used.has(l.value),
-              ).map((l) => (
+              {LANGUAGES.map((l) => (
                 <option key={l.value} value={l.value}>
                   {l.label}
                 </option>
               ))}
             </select>
+            <select
+              aria-label="Acabado"
+              value={r.finish}
+              onChange={(e) => update(r.key, { finish: e.target.value })}
+              className={FIELD}
+            >
+              {FINISHES.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Quitar fila"
+              disabled={rows.length === 1}
+              onClick={() => setRows((prev) => prev.filter((x) => x.key !== r.key))}
+              className="sm:order-last"
+            >
+              <X className="size-4" />
+            </Button>
             <Input
               aria-label="Cantidad"
               type="number"
               inputMode="numeric"
               min={allowZero ? 0 : 1}
               max={999}
+              placeholder="Cant."
               value={r.quantity}
               onChange={(e) => update(r.key, { quantity: e.target.value })}
             />
@@ -115,25 +169,21 @@ export function LanguageVariantsEditor({
               inputMode="numeric"
               min={0}
               step={100}
-              placeholder="15000"
+              placeholder="Precio"
               value={r.price}
               onChange={(e) => update(r.key, { price: e.target.value })}
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Quitar idioma"
-              disabled={rows.length === 1}
-              onClick={() => setRows((prev) => prev.filter((x) => x.key !== r.key))}
-            >
-              <X className="size-4" />
-            </Button>
           </li>
         ))}
       </ul>
 
-      {free.length > 0 ? (
+      {duplicated ? (
+        <p className="text-xs text-destructive">
+          Hay dos filas con el mismo idioma y acabado. Únelas en una sola.
+        </p>
+      ) : null}
+
+      {nextFree() ? (
         <Button
           type="button"
           variant="outline"
@@ -142,7 +192,7 @@ export function LanguageVariantsEditor({
           onClick={addRow}
         >
           <Plus className="size-4" />
-          Agregar idioma
+          Agregar variante
         </Button>
       ) : null}
 
