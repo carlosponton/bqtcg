@@ -95,6 +95,8 @@ export type CardPriceUsd = {
   max: number;
   /** Acabado del que sale `market`: normal, holofoil, reverse-holofoil… */
   finish: string;
+  /** Precio de mercado de cada acabado con datos, en USD. */
+  byFinish: Record<string, number>;
   /** ISO date de la última actualización de TCGplayer, si viene. */
   updatedAt: string | null;
 };
@@ -612,6 +614,9 @@ export async function getCardPriceUsd(id: string): Promise<CardPriceUsd | null> 
     min: Math.min(...prices),
     max: Math.max(...prices),
     finish,
+    byFinish: Object.fromEntries(
+      [...byFinish.entries()].map(([k, v]) => [k, v.price]),
+    ),
     updatedAt: chosen.updated,
   };
 }

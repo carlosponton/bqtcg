@@ -3,8 +3,10 @@ import Link from "next/link";
 import {
   conditionLabel,
   DECK_LABEL,
+  finishLabel,
   formatCOP,
   languagesLabel,
+  stampLabel,
 } from "@/lib/listings";
 import type { ListingListItem } from "@/lib/listings/query";
 import { Badge } from "@/components/ui/badge";
@@ -23,9 +25,14 @@ export function ListingCard({ item }: { item: ListingListItem }) {
           alt={item.card_name}
           className="w-full transition-transform group-hover:scale-[1.02]"
         />
-        {item.format === "deck" ? (
+        {item.format === "deck" || item.stamps.length > 0 ? (
           <div className="absolute bottom-2 right-2 flex gap-1">
-            <Badge>{DECK_LABEL}</Badge>
+            {item.format === "deck" ? <Badge>{DECK_LABEL}</Badge> : null}
+            {item.stamps.map((st) => (
+              <Badge key={st} className="bg-gold text-foreground">
+                {stampLabel(st)}
+              </Badge>
+            ))}
           </div>
         ) : null}
       </div>
@@ -59,6 +66,9 @@ export function ListingCard({ item }: { item: ListingListItem }) {
 
           <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
             {languagesLabel(item.languages)}
+            {item.finishes.length
+              ? ` · ${item.finishes.map((f) => finishLabel(f, true)).join(", ")}`
+              : ""}
             {item.condition ? ` · ${conditionLabel(item.condition).split(" ")[0]}` : ""}
           </p>
         </div>

@@ -5,7 +5,12 @@ import {
   moveCollectionItem,
   removeCollectionItem,
 } from "@/lib/collection/actions";
-import { conditionLabel, languageLabel } from "@/lib/listings";
+import {
+  conditionLabel,
+  finishLabel,
+  languageLabel,
+  stampLabel,
+} from "@/lib/listings";
 import { CardThumb } from "@/components/cards/card-thumb";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +45,14 @@ export function CollectionItemCard({
         <div className="mt-1 flex flex-wrap gap-1 text-xs text-muted-foreground">
           <span>x{item.quantity}</span>
           <span>· {languageLabel(item.language)}</span>
+          {item.finish && item.finish !== "normal" ? (
+            <span>· {finishLabel(item.finish)}</span>
+          ) : null}
+          {item.stamp && item.stamp !== "none" ? (
+            <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
+              {stampLabel(item.stamp)}
+            </Badge>
+          ) : null}
           {item.condition ? <span>· {conditionLabel(item.condition)}</span> : null}
         </div>
 

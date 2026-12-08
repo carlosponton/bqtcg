@@ -7,7 +7,15 @@ import { z } from "zod";
 import { resolveCard } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/server";
 import { isStoreOwner } from "@/lib/store";
-import { variantsTotals, type LanguageVariant } from "@/lib/listings";
+import {
+  DEFAULT_FINISH,
+  DEFAULT_STAMP,
+  FINISHES,
+  STAMPS,
+  variantKey,
+  variantsTotals,
+  type LanguageVariant,
+} from "@/lib/listings";
 import type { Database, Json } from "@/types/database";
 
 type ListingUpdate = Database["public"]["Tables"]["listings"]["Update"];
@@ -41,12 +49,24 @@ export type CreateListingResult =
 const LANG = ["es", "en", "jp", "pt", "fr", "de", "it", "other"] as const;
 const COND = ["M", "NM", "LP", "MP", "HP", "DMG", "graded"] as const;
 
-/** Variantes por idioma; `minQty` 1 al publicar, 0 al editar (agotado). */
+const FINISH = FINISHES.map((f) => f.value) as [
+  (typeof FINISHES)[number]["value"],
+  ...(typeof FINISHES)[number]["value"][],
+];
+
+const STAMP = STAMPS.map((f) => f.value) as [
+  (typeof STAMPS)[number]["value"],
+  ...(typeof STAMPS)[number]["value"][],
+];
+
+/** Variantes idioma + acabado + sello; `minQty` 1 al publicar, 0 al editar. */
 function variantsSchema(minQty: 0 | 1) {
   return z
     .array(
       z.object({
         language: z.enum(LANG, { error: "Elige el idioma." }),
+        finish: z.enum(FINISH).catch(DEFAULT_FINISH),
+        stamp: z.enum(STAMP).catch(DEFAULT_STAMP),
         quantity: z.coerce
           .number({ error: "Revisa la cantidad." })
           .int({ error: "Revisa la cantidad." })
@@ -60,9 +80,9 @@ function variantsSchema(minQty: 0 | 1) {
       }),
     )
     .min(1, { error: "Agrega al menos un idioma con su precio." })
-    .max(LANG.length)
-    .refine((vs) => new Set(vs.map((v) => v.language)).size === vs.length, {
-      error: "Cada idioma va una sola vez.",
+    .max(24)
+    .refine((vs) => new Set(vs.map(variantKey)).size === vs.length, {
+      error: "Repetiste una variante (mismo idioma, acabado y sello).",
     })
     .refine((vs) => vs.some((v) => v.quantity > 0), {
       error: "Al menos un idioma debe tener cantidad.",

@@ -189,6 +189,8 @@ export interface Database {
           set_name: string | null;
           image_url: string | null;
           language: string;
+          finish: string;
+          stamp: string;
           condition: string | null;
           quantity: number;
           note: string | null;
@@ -204,6 +206,8 @@ export interface Database {
           set_name?: string | null;
           image_url?: string | null;
           language?: string;
+          finish?: string;
+          stamp?: string;
           condition?: string | null;
           quantity?: number;
           note?: string | null;
@@ -216,6 +220,8 @@ export interface Database {
           set_name?: string | null;
           image_url?: string | null;
           language?: string;
+          finish?: string;
+          stamp?: string;
           condition?: string | null;
           quantity?: number;
           note?: string | null;

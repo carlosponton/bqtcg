@@ -35,7 +35,7 @@ export default async function ColeccionesPage() {
         .order("created_at"),
       supabase
         .from("collection_items")
-        .select("collection_id, language, quantity")
+        .select("collection_id, language, quantity, finish, stamp")
         .eq("user_id", user.id),
       supabase
         .from("listings")

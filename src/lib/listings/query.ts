@@ -17,8 +17,12 @@ export type ListingListItem = {
   languages: string[];
   condition: string | null;
   price_cop: number | null;
-  /** hay idiomas con precios distintos: `price_cop` es el mínimo ("desde") */
+  /** hay variantes con precios distintos: `price_cop` es el mínimo ("desde") */
   price_varies: boolean;
+  /** acabados especiales en venta (sin "normal"), p. ej. ["reverse", "holo"] */
+  finishes: string[];
+  /** sellos en venta (sin "none"), p. ej. ["league"] */
+  stamps: string[];
   price_negotiable: boolean;
   trade_for: string | null;
   city: string;
@@ -82,6 +86,20 @@ function shape(
     price_varies:
       new Set(parseLanguageVariants(row.language_variants).map((v) => v.price_cop))
         .size > 1,
+    finishes: [
+      ...new Set(
+        parseLanguageVariants(row.language_variants)
+          .filter((v) => v.quantity > 0 && v.finish !== "normal")
+          .map((v) => v.finish),
+      ),
+    ],
+    stamps: [
+      ...new Set(
+        parseLanguageVariants(row.language_variants)
+          .filter((v) => v.quantity > 0 && v.stamp !== "none")
+          .map((v) => v.stamp),
+      ),
+    ],
     price_negotiable: row.price_negotiable,
     trade_for: row.trade_for,
     city: row.city,
@@ -142,6 +160,13 @@ export async function searchListings(
   if (params.language) {
     // Los anuncios "cualquier idioma" (`{any}`) salen en cualquier filtro.
     query = query.or(`languages.cs.{${params.language}},languages.cs.{any}`);
+  }
+  if (params.finish) {
+    // Variantes en jsonb: [{"language":"en","finish":"reverse",...}]
+    query = query.contains("language_variants", [{ finish: params.finish }]);
+  }
+  if (params.stamp) {
+    query = query.contains("language_variants", [{ stamp: params.stamp }]);
   }
   if (params.condition) query = query.eq("condition", params.condition);
   if (params.priceMin != null) query = query.gte("price_cop", params.priceMin);

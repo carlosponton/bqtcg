@@ -93,32 +93,110 @@ export function whatsappLink(phone: string, message: string): string {
   return `https://wa.me/${normalizeWhatsapp(phone)}?text=${encodeURIComponent(message)}`;
 }
 
-// --- Precio y cantidad por idioma (cartas sueltas) -------------------------
+// --- Precio y cantidad por idioma y acabado (cartas sueltas) ---------------
 
-/** Una variante de idioma de un anuncio: cuántas hay y a qué precio. */
+/**
+ * Acabados físicos de una misma carta (mismo número). Full Art / Illustration
+ * Rare no van aquí: son cartas distintas del catálogo. `tcgplayer` = clave del
+ * precio de referencia de TCGplayer que le corresponde.
+ */
+export const FINISHES = [
+  { value: "normal", label: "Normal", short: "Normal", tcgplayer: "normal" },
+  { value: "holo", label: "Holo", short: "Holo", tcgplayer: "holofoil" },
+  { value: "reverse", label: "Reverse Holo", short: "Reverse", tcgplayer: "reverse-holofoil" },
+  { value: "pokeball", label: "Reverse Poké Ball", short: "Poké Ball", tcgplayer: "reverse-holofoil" },
+  { value: "masterball", label: "Reverse Master Ball", short: "Master Ball", tcgplayer: "reverse-holofoil" },
+  { value: "cosmos", label: "Holo Cosmos", short: "Cosmos", tcgplayer: "holofoil" },
+  { value: "first_edition", label: "1.ª edición", short: "1.ª ed.", tcgplayer: "1st-edition-holofoil" },
+] as const;
+
+export const DEFAULT_FINISH = "normal";
+
+/**
+ * Sellos impresos en la carta (independientes del acabado: una carta de Liga
+ * puede ser reverse). Suelen cambiar el precio frente a la misma carta sin sello.
+ */
+export const STAMPS = [
+  { value: "none", label: "Sin sello" },
+  { value: "league", label: "Liga" },
+  { value: "prerelease", label: "Prerelease" },
+  { value: "staff", label: "Staff" },
+  { value: "other", label: "Otro sello" },
+] as const;
+
+export const DEFAULT_STAMP = "none";
+
+export function stampLabel(value: string | null | undefined): string {
+  return STAMPS.find((x) => x.value === value)?.label ?? value ?? "";
+}
+
+export function finishLabel(value: string | null | undefined, short = false): string {
+  const f = FINISHES.find((x) => x.value === value);
+  if (!f) return value ?? "";
+  return short ? f.short : f.label;
+}
+
+/** Una variante de un anuncio: idioma + acabado + sello, cuántas hay y a qué precio. */
 export type LanguageVariant = {
   language: string;
+  finish: string;
+  stamp: string;
   quantity: number;
   price_cop: number;
 };
 
-const LANGUAGE_VALUES: readonly string[] = LANGUAGES.map((l) => l.value);
+/** "Inglés · Reverse Holo · Liga" (acabado normal y sin sello no se nombran). */
+export function variantLabel(
+  v: Pick<LanguageVariant, "language" | "finish"> & { stamp?: string },
+): string {
+  const parts = [languageLabel(v.language)];
+  if (v.finish && v.finish !== DEFAULT_FINISH) parts.push(finishLabel(v.finish));
+  if (v.stamp && v.stamp !== DEFAULT_STAMP) parts.push(stampLabel(v.stamp));
+  return parts.join(" · ");
+}
 
-/** Lee `listings.language_variants` (jsonb) descartando lo que no sea válido. */
+export const variantKey = (
+  v: Pick<LanguageVariant, "language" | "finish"> & { stamp?: string },
+) => `${v.language}|${v.finish}|${v.stamp ?? DEFAULT_STAMP}`;
+
+const LANGUAGE_VALUES: readonly string[] = LANGUAGES.map((l) => l.value);
+const FINISH_VALUES: readonly string[] = FINISHES.map((f) => f.value);
+const STAMP_VALUES: readonly string[] = STAMPS.map((f) => f.value);
+
+/**
+ * Lee `listings.language_variants` (jsonb) descartando lo que no sea válido.
+ * Las variantes guardadas antes de los acabados / sellos se leen como
+ * "normal" / "sin sello".
+ */
 export function parseLanguageVariants(raw: unknown): LanguageVariant[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
   const out: LanguageVariant[] = [];
   for (const v of raw) {
     if (!v || typeof v !== "object") continue;
-    const { language, quantity, price_cop } = v as Record<string, unknown>;
+    const { language, finish, stamp, quantity, price_cop } = v as Record<string, unknown>;
     if (typeof language !== "string" || !LANGUAGE_VALUES.includes(language)) continue;
-    if (seen.has(language)) continue;
+    const fin =
+      typeof finish === "string" && FINISH_VALUES.includes(finish)
+        ? finish
+        : DEFAULT_FINISH;
+    const stm =
+      typeof stamp === "string" && STAMP_VALUES.includes(stamp)
+        ? stamp
+        : DEFAULT_STAMP;
+    const key = `${language}|${fin}|${stm}`;
+    if (seen.has(key)) continue;
     const q = Number(quantity);
     const p = Number(price_cop);
     if (!Number.isInteger(q) || q < 0 || !Number.isFinite(p) || p <= 0) continue;
-    seen.add(language);
-    out.push({ language, quantity: q, price_cop: Math.round(p) });
+    seen.add(key);
+    out.push({
+      language,
+      finish: fin,
+      stamp: stm,
+      quantity: q,
+      price_cop: Math.round(p),
+    });
   }
   return out;
 }
@@ -138,7 +216,15 @@ export function listingVariants(l: {
   if (l.price_cop == null) return [];
   const langs = (l.languages ?? []).filter((x) => x !== ANY_LANGUAGE);
   if (langs.length === 1) {
-    return [{ language: langs[0], quantity: l.quantity, price_cop: l.price_cop }];
+    return [
+      {
+        language: langs[0],
+        finish: DEFAULT_FINISH,
+        stamp: DEFAULT_STAMP,
+        quantity: l.quantity,
+        price_cop: l.price_cop,
+      },
+    ];
   }
   return [];
 }
@@ -152,7 +238,7 @@ export function variantsTotals(variants: LanguageVariant[]): {
   const inStock = variants.filter((v) => v.quantity > 0);
   const base = inStock.length > 0 ? inStock : variants;
   return {
-    languages: variants.map((v) => v.language),
+    languages: [...new Set(variants.map((v) => v.language))],
     quantity: Math.max(1, variants.reduce((n, v) => n + v.quantity, 0)),
     price_cop: base.length ? Math.min(...base.map((v) => v.price_cop)) : null,
   };
