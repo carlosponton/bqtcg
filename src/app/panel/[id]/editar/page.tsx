@@ -22,7 +22,7 @@ export default async function EditListingPage({
   const { data: listing } = await supabase
     .from("listings")
     .select(
-      "id, kind, format, card_name, set_name, image_url, languages, condition, quantity, price_cop, price_negotiable, description, status, user_id",
+      "id, kind, format, card_id, card_name, set_name, image_url, languages, language_variants, condition, quantity, price_cop, price_negotiable, description, status, user_id",
     )
     .eq("id", id)
     .eq("user_id", user.id)
@@ -42,7 +42,7 @@ export default async function EditListingPage({
         Editar anuncio
       </h1>
       <p className="mb-6 text-sm text-muted-foreground">
-        Cambia precio, estado, cantidad o descripción. La carta no se puede
+        Cambia precios y cantidades por idioma, estado o descripción. La carta no se puede
         cambiar.
       </p>
 

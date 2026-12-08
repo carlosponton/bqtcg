@@ -92,3 +92,68 @@ export function normalizeWhatsapp(phone: string): string {
 export function whatsappLink(phone: string, message: string): string {
   return `https://wa.me/${normalizeWhatsapp(phone)}?text=${encodeURIComponent(message)}`;
 }
+
+// --- Precio y cantidad por idioma (cartas sueltas) -------------------------
+
+/** Una variante de idioma de un anuncio: cuántas hay y a qué precio. */
+export type LanguageVariant = {
+  language: string;
+  quantity: number;
+  price_cop: number;
+};
+
+const LANGUAGE_VALUES: readonly string[] = LANGUAGES.map((l) => l.value);
+
+/** Lee `listings.language_variants` (jsonb) descartando lo que no sea válido. */
+export function parseLanguageVariants(raw: unknown): LanguageVariant[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: LanguageVariant[] = [];
+  for (const v of raw) {
+    if (!v || typeof v !== "object") continue;
+    const { language, quantity, price_cop } = v as Record<string, unknown>;
+    if (typeof language !== "string" || !LANGUAGE_VALUES.includes(language)) continue;
+    if (seen.has(language)) continue;
+    const q = Number(quantity);
+    const p = Number(price_cop);
+    if (!Number.isInteger(q) || q < 0 || !Number.isFinite(p) || p <= 0) continue;
+    seen.add(language);
+    out.push({ language, quantity: q, price_cop: Math.round(p) });
+  }
+  return out;
+}
+
+/**
+ * Variantes de un anuncio. Si no tiene `language_variants` (decks, anuncios
+ * viejos) se arma una sola a partir de `languages` / `quantity` / `price_cop`.
+ */
+export function listingVariants(l: {
+  language_variants?: unknown;
+  languages: string[] | null;
+  quantity: number;
+  price_cop: number | null;
+}): LanguageVariant[] {
+  const parsed = parseLanguageVariants(l.language_variants);
+  if (parsed.length > 0) return parsed;
+  if (l.price_cop == null) return [];
+  const langs = (l.languages ?? []).filter((x) => x !== ANY_LANGUAGE);
+  if (langs.length === 1) {
+    return [{ language: langs[0], quantity: l.quantity, price_cop: l.price_cop }];
+  }
+  return [];
+}
+
+/** Campos derivados que se guardan junto a las variantes. */
+export function variantsTotals(variants: LanguageVariant[]): {
+  languages: string[];
+  quantity: number;
+  price_cop: number | null;
+} {
+  const inStock = variants.filter((v) => v.quantity > 0);
+  const base = inStock.length > 0 ? inStock : variants;
+  return {
+    languages: variants.map((v) => v.language),
+    quantity: Math.max(1, variants.reduce((n, v) => n + v.quantity, 0)),
+    price_cop: base.length ? Math.min(...base.map((v) => v.price_cop)) : null,
+  };
+}

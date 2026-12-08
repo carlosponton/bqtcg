@@ -243,6 +243,7 @@ export interface Database {
           quantity: number;
           price_cop: number | null;
           price_negotiable: boolean;
+          language_variants: Json | null;
           trade_for: string | null;
           description: string | null;
           city: string;
@@ -262,6 +263,7 @@ export interface Database {
           quantity?: number;
           price_cop?: number | null;
           price_negotiable?: boolean;
+          language_variants?: Json | null;
           trade_for?: string | null;
           description?: string | null;
           city?: string;

@@ -43,6 +43,11 @@ export function ListingCard({ item }: { item: ListingListItem }) {
         <div className="mt-auto pt-1.5">
           {item.price_cop != null ? (
             <p className="text-sm font-semibold">
+              {item.price_varies ? (
+                <span className="mr-1 text-xs font-normal text-muted-foreground">
+                  desde
+                </span>
+              ) : null}
               {formatCOP(item.price_cop)}
               {item.price_negotiable ? (
                 <span className="ml-1 text-xs font-normal text-muted-foreground">
