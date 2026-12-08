@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
+import { isStoreOwner } from "@/lib/store";
 import { PublishForm } from "@/components/listings/publish-form";
 import {
   Card,
@@ -28,14 +29,11 @@ export default async function PublicarPage({
     .eq("id", user.id)
     .maybeSingle();
   if (!profile?.onboarding_completed) redirect("/bienvenido");
+  if (!(await isStoreOwner(user.id))) notFound();
 
   const sp = await searchParams;
   const desde = typeof sp.desde === "string" ? sp.desde : null;
   const deckId = typeof sp.deck === "string" ? sp.deck : null;
-  const modo =
-    sp.modo === "sale" || sp.modo === "trade" || sp.modo === "want"
-      ? sp.modo
-      : undefined;
 
   let deck: { id: string; name: string; coverImage: string | null } | null =
     null;
@@ -87,15 +85,14 @@ export default async function PublicarPage({
           <CardTitle>{deck ? "Publicar deck" : "Publicar anuncio"}</CardTitle>
           <CardDescription>
             {deck
-              ? "Vende o cambia el deck completo. Necesitas al menos una foto real."
-              : "Vende, cambia o marca lo que buscas. Venta y cambio requieren al menos una foto real de la carta."}
+              ? "Pon el deck completo a la venta. Necesita al menos una foto real."
+              : "Pon una carta a la venta. Necesita precio y al menos una foto real."}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <PublishForm
             userId={user.id}
             defaultCity={profile.city}
-            defaultMode={modo}
             fromCollectionItem={fromItem}
             deck={deck}
           />

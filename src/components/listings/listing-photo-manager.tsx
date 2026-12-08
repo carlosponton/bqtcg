@@ -46,7 +46,7 @@ export function ListingPhotoManager({
     setOk(false);
 
     if (kind === "offer" && total === 0) {
-      setError("Un anuncio de venta o cambio necesita al menos una foto.");
+      setError("El anuncio necesita al menos una foto.");
       return;
     }
 

@@ -4,7 +4,7 @@
 
 export const SITE_NAME = "El Cambista TCG";
 export const SITE_DESCRIPTION =
-  "Compra, vende, cambia y marca cartas de Pokémon TCG que estás buscando en Colombia.";
+  "Tienda de cartas de Pokémon TCG en Colombia: cartas sueltas y decks en venta. Arma tus colecciones y decks.";
 
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -25,8 +25,8 @@ export const MIN_AGE = 14;
 
 /** Enlaces de navegación principales del header. */
 export const NAV_LINKS = [
-  { href: "/explorar", label: "Explorar" },
-  { href: "/publicar", label: "Publicar" },
+  { href: "/explorar", label: "Tienda" },
+  { href: "/coleccion", label: "Mis decks" },
 ] as const;
 
 /**
@@ -138,5 +138,4 @@ export const PROTECTED_PREFIXES = [
   "/perfil",
   "/publicar",
   "/coleccion",
-  "/notificaciones",
 ] as const;

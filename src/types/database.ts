@@ -38,6 +38,7 @@ export interface Database {
           show_whatsapp: boolean;
           city: string | null;
           is_verified: boolean;
+          is_store: boolean;
           rating_avg: number;
           rating_count: number;
           onboarding_completed: boolean;

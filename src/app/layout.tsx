@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} — Marketplace de Pokémon TCG`,
+    default: `${SITE_NAME} — Tienda de Pokémon TCG`,
     template: `%s · ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,

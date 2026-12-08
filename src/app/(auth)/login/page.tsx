@@ -31,7 +31,7 @@ export default async function LoginPage({
       <CardHeader>
         <CardTitle>Ingresar</CardTitle>
         <CardDescription>
-          Entra para publicar cartas y contactar a otros jugadores.
+          Entra para armar tus colecciones y decks.
         </CardDescription>
       </CardHeader>
       <CardContent>

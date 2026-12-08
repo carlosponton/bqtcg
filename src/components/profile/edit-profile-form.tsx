@@ -57,7 +57,7 @@ export function EditProfileForm({ username, defaults }: Props) {
           rows={3}
           maxLength={280}
           defaultValue={defaults.bio ?? ""}
-          placeholder="Cuéntale a la comunidad qué juegas, qué buscas, en qué tienda sueles estar…"
+          placeholder="Qué juegas, qué decks armas…"
         />
         <FieldError messages={state.fieldErrors?.bio} />
       </div>
@@ -95,25 +95,13 @@ export function EditProfileForm({ username, defaults }: Props) {
         <FieldError messages={state.fieldErrors?.whatsapp} />
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          name="show_whatsapp"
-          defaultChecked={defaults.show_whatsapp}
-          className="size-4 rounded border-input"
-        />
-        Mostrar mi WhatsApp a usuarios con sesión iniciada
-      </label>
-
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          name="email_notifications"
-          defaultChecked={defaults.email_notifications}
-          className="size-4 rounded border-input"
-        />
-        Recibir avisos por correo (tratos, reseñas, cartas que busco)
-      </label>
+      {/* Sin tratos ni avisos por correo en la tienda: se conservan los valores. */}
+      {defaults.show_whatsapp ? (
+        <input type="hidden" name="show_whatsapp" value="on" />
+      ) : null}
+      {defaults.email_notifications ? (
+        <input type="hidden" name="email_notifications" value="on" />
+      ) : null}
 
       {state.error ? (
         <p className="text-sm text-destructive" role="alert">

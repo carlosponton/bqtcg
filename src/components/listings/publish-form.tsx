@@ -11,7 +11,6 @@ import {
 import { CITIES } from "@/lib/site";
 import { CONDITIONS } from "@/lib/listings";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,7 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CardPicker } from "@/components/cards/card-picker";
 import { CardThumb } from "@/components/cards/card-thumb";
 import { PhotoUploader } from "@/components/listings/photo-uploader";
@@ -48,8 +46,6 @@ type Deck = {
 type Props = {
   userId: string;
   defaultCity: string | null;
-  /** intención inicial: vender, cambiar o buscar */
-  defaultMode?: "sale" | "trade" | "want";
   fromCollectionItem?: FromCollection | null;
   /** publicar un deck completo desde /coleccion/[id] */
   deck?: Deck | null;
@@ -58,18 +54,12 @@ type Props = {
 export function PublishForm({
   userId,
   defaultCity,
-  defaultMode,
   fromCollectionItem,
   deck,
 }: Props) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const isDeck = Boolean(deck);
-  const [kind, setKind] = useState<"offer" | "want">(
-    !isDeck && defaultMode === "want" ? "want" : "offer",
-  );
-  const [forSale, setForSale] = useState(defaultMode !== "trade");
-  const [forTrade, setForTrade] = useState(defaultMode === "trade");
   const [files, setFiles] = useState<File[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,8 +71,6 @@ export function PublishForm({
     (card: { id: string; name: string } | null) => setCatalogCardId(card?.id ?? null),
     [],
   );
-
-  const isOffer = isDeck || kind === "offer";
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -98,15 +86,11 @@ export function PublishForm({
       setError("Elige una carta del catálogo o escríbela a mano.");
       return;
     }
-    if (isOffer && !forSale && !forTrade) {
-      setError("Marca si lo vendes, lo aceptas en cambio, o ambas.");
-      return;
-    }
-    if (isOffer && forSale && !(Number(fd.get("price_cop")) > 0)) {
+    if (!(Number(fd.get("price_cop")) > 0)) {
       setError("Ponle un precio a la venta.");
       return;
     }
-    if (isOffer && files.length === 0) {
+    if (files.length === 0) {
       setError("Sube al menos una foto real.");
       return;
     }
@@ -119,7 +103,7 @@ export function PublishForm({
 
     let photoPaths: string[] = [];
     try {
-      if (isOffer) photoPaths = await uploadListingPhotos(files, userId);
+      photoPaths = await uploadListingPhotos(files, userId);
     } catch (e) {
       setPending(false);
       setError(
@@ -131,10 +115,7 @@ export function PublishForm({
     }
 
     const input: CreateListingInput = {
-      kind: isDeck ? "offer" : kind,
       format: isDeck ? "deck" : "single",
-      for_sale: isOffer && forSale,
-      for_trade: isOffer && forTrade,
       source_collection_item_id: fromCollectionItem?.id ?? null,
       source_collection_id: isDeck ? (deck?.id ?? null) : null,
       card_id: isDeck ? null : (fd.get("card_id") as string) || null,
@@ -151,10 +132,8 @@ export function PublishForm({
           : (fd.getAll("languages") as string[]),
       condition: (fd.get("condition") as string) || null,
       quantity: isDeck ? 1 : Number(fd.get("quantity") || 1),
-      price_cop:
-        isOffer && forSale ? Number(fd.get("price_cop") || 0) || null : null,
+      price_cop: Number(fd.get("price_cop") || 0) || null,
       price_negotiable: fd.get("price_negotiable") === "on",
-      trade_for: (fd.get("trade_for") as string) || null,
       description: (fd.get("description") as string) || null,
       city: (fd.get("city") as string) || "",
       photo_paths: photoPaths,
@@ -190,53 +169,9 @@ export function PublishForm({
         </div>
       ) : fromCollectionItem ? (
         <p className="rounded-md bg-muted px-3 py-2 text-sm">
-          Publicando desde tu colección:{" "}
+          Publicando desde tu inventario:{" "}
           <span className="font-medium">{fromCollectionItem.card_name}</span>
         </p>
-      ) : null}
-
-      {!isDeck ? (
-        <div className="flex flex-col gap-1.5">
-          <Label>¿Qué quieres hacer?</Label>
-          <Tabs
-            value={kind}
-            onValueChange={(v) => setKind(v as "offer" | "want")}
-          >
-            <TabsList className="w-full">
-              <TabsTrigger value="offer" className="flex-1">
-                Ofrezco esta carta
-              </TabsTrigger>
-              <TabsTrigger value="want" className="flex-1">
-                La estoy buscando
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-      ) : null}
-
-      {isOffer ? (
-        <div className="flex flex-col gap-2 rounded-lg border p-3">
-          <p className="text-sm font-medium">
-            {isDeck ? "¿Cómo lo ofreces?" : "¿Cómo la ofreces?"}
-          </p>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={forSale}
-              onCheckedChange={(c) => setForSale(c === true)}
-            />
-            {isDeck ? "Lo vendo" : "La vendo"}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={forTrade}
-              onCheckedChange={(c) => setForTrade(c === true)}
-            />
-            {isDeck ? "Lo acepto en cambio" : "La acepto en cambio"}
-          </label>
-          <p className="text-xs text-muted-foreground">
-            Puedes marcar las dos si estás abierto a vender o cambiar.
-          </p>
-        </div>
       ) : null}
 
       {!isDeck ? (
@@ -311,8 +246,7 @@ export function PublishForm({
         </div>
       </div>
 
-      {isOffer && forSale ? (
-        <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="price_cop">Precio (COP)</Label>
@@ -334,32 +268,12 @@ export function PublishForm({
           {!isDeck && catalogCardId ? (
             <PriceHint cardId={catalogCardId} />
           ) : null}
-        </div>
-      ) : null}
+      </div>
 
-      {isOffer && forTrade ? (
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="trade_for">¿Qué buscas a cambio?</Label>
-          <Textarea
-            id="trade_for"
-            name="trade_for"
-            rows={2}
-            maxLength={500}
-            placeholder="Ej. Pikachu ex de Surging Sparks, o cartas de energía brillante"
-          />
-        </div>
-      ) : null}
-
-      {isOffer ? (
-        <div className="flex flex-col gap-1.5">
-          <Label>{isDeck ? "Fotos de tu deck real" : "Fotos de tu carta real"}</Label>
-          <PhotoUploader value={files} onChange={setFiles} max={6} />
-        </div>
-      ) : (
-        <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
-          En los anuncios de tipo “Busco” no hace falta foto.
-        </p>
-      )}
+      <div className="flex flex-col gap-1.5">
+        <Label>{isDeck ? "Fotos del deck real" : "Fotos de la carta real"}</Label>
+        <PhotoUploader value={files} onChange={setFiles} max={6} />
+      </div>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="description">Descripción (opcional)</Label>

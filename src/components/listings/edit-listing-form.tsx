@@ -21,10 +21,7 @@ type Props = {
   listing: Pick<
     Listing,
     | "id"
-    | "kind"
     | "format"
-    | "for_sale"
-    | "for_trade"
     | "card_name"
     | "set_name"
     | "image_url"
@@ -33,16 +30,12 @@ type Props = {
     | "quantity"
     | "price_cop"
     | "price_negotiable"
-    | "trade_for"
     | "description"
   >;
 };
 
 export function EditListingForm({ listing }: Props) {
-  const isOffer = listing.kind === "offer";
   const isDeck = listing.format === "deck";
-  const [forSale, setForSale] = useState(listing.for_sale);
-  const [forTrade, setForTrade] = useState(listing.for_trade);
   const [negotiable, setNegotiable] = useState(listing.price_negotiable);
   const [state, action, pending] = useActionState<EditListingState, FormData>(
     updateListing,
@@ -52,9 +45,6 @@ export function EditListingForm({ listing }: Props) {
   return (
     <form action={action} className="flex flex-col gap-5">
       <input type="hidden" name="id" value={listing.id} />
-      <input type="hidden" name="kind" value={listing.kind} />
-      <input type="hidden" name="for_sale" value={forSale ? "on" : ""} />
-      <input type="hidden" name="for_trade" value={forTrade ? "on" : ""} />
       <input
         type="hidden"
         name="price_negotiable"
@@ -82,33 +72,7 @@ export function EditListingForm({ listing }: Props) {
         </div>
       </div>
 
-      {isOffer ? (
-        <div className="flex flex-col gap-2">
-          <Label>¿Qué quieres hacer?</Label>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={forSale}
-              onCheckedChange={(v) => setForSale(v === true)}
-            />
-            La vendo
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={forTrade}
-              onCheckedChange={(v) => setForTrade(v === true)}
-            />
-            La acepto en cambio
-          </label>
-          {state.fieldErrors?.for_sale ? (
-            <p className="text-xs text-destructive">
-              {state.fieldErrors.for_sale}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      {isOffer && forSale ? (
-        <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
           <Label htmlFor="price_cop">Precio (COP)</Label>
           <Input
             id="price_cop"
@@ -130,22 +94,7 @@ export function EditListingForm({ listing }: Props) {
               {state.fieldErrors.price_cop}
             </p>
           ) : null}
-        </div>
-      ) : null}
-
-      {isOffer && forTrade ? (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="trade_for">¿Qué buscas a cambio?</Label>
-          <Textarea
-            id="trade_for"
-            name="trade_for"
-            rows={3}
-            maxLength={500}
-            defaultValue={listing.trade_for ?? ""}
-            placeholder="Ej. Cartas de Charizard, energías básicas holo, etc."
-          />
-        </div>
-      ) : null}
+      </div>
 
       <LanguageMultiPicker defaultLanguages={listing.languages} />
 

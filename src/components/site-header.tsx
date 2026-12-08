@@ -2,14 +2,9 @@ import Link from "next/link";
 
 import { createClient } from "@/lib/supabase/server";
 import { NAV_LINKS } from "@/lib/site";
-import {
-  getNotifications,
-  getUnreadCount,
-} from "@/lib/notifications/query";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/logo";
 import { MobileNav } from "@/components/mobile-nav";
-import { NotificationBell } from "@/components/notifications/notification-bell";
 import { UserMenu } from "@/components/user-menu";
 
 export async function SiteHeader() {
@@ -22,23 +17,16 @@ export async function SiteHeader() {
     username: string | null;
     display_name: string | null;
     avatar_url: string | null;
+    is_store: boolean;
   } | null = null;
-  let notifications: Awaited<ReturnType<typeof getNotifications>> = [];
-  let unread = 0;
 
   if (user) {
-    const [{ data }, notifs, count] = await Promise.all([
-      supabase
-        .from("profiles")
-        .select("username, display_name, avatar_url")
-        .eq("id", user.id)
-        .maybeSingle(),
-      getNotifications(user.id, 12),
-      getUnreadCount(user.id),
-    ]);
+    const { data } = await supabase
+      .from("profiles")
+      .select("username, display_name, avatar_url, is_store")
+      .eq("id", user.id)
+      .maybeSingle();
     profile = data;
-    notifications = notifs;
-    unread = count;
   }
 
   return (
@@ -64,14 +52,12 @@ export async function SiteHeader() {
 
         <div className="flex items-center gap-1.5">
           {user ? (
-            <>
-              <NotificationBell items={notifications} unread={unread} />
-              <UserMenu
-                username={profile?.username ?? null}
-                displayName={profile?.display_name ?? null}
-                avatarUrl={profile?.avatar_url ?? null}
-              />
-            </>
+            <UserMenu
+              username={profile?.username ?? null}
+              displayName={profile?.display_name ?? null}
+              avatarUrl={profile?.avatar_url ?? null}
+              isStore={profile?.is_store === true}
+            />
           ) : (
             <>
               <Button asChild variant="ghost" size="sm">

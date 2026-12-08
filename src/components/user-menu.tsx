@@ -21,9 +21,11 @@ type Props = {
   username: string | null;
   displayName: string | null;
   avatarUrl: string | null;
+  /** la cuenta de la tienda ve publicar / sus anuncios */
+  isStore: boolean;
 };
 
-export function UserMenu({ username, displayName, avatarUrl }: Props) {
+export function UserMenu({ username, displayName, avatarUrl, isStore }: Props) {
   const label = displayName || username || "Mi cuenta";
   const initials = label.slice(0, 2).toUpperCase();
 
@@ -38,17 +40,19 @@ export function UserMenu({ username, displayName, avatarUrl }: Props) {
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuLabel className="truncate">{label}</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {isStore ? (
+          <>
+            <DropdownMenuItem asChild>
+              <Link href="/publicar">Publicar carta</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/panel">Mis anuncios</Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
         <DropdownMenuItem asChild>
-          <Link href="/publicar">Publicar anuncio</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/coleccion">Mis colecciones</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/panel">Mis anuncios</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/panel/tratos">Tratos</Link>
+          <Link href="/coleccion">Mis colecciones y decks</Link>
         </DropdownMenuItem>
         {username ? (
           <DropdownMenuItem asChild>

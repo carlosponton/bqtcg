@@ -2,22 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { z } from "zod";
 
 import { resolveCard } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { emailUser } from "@/lib/email/notify";
+import { isStoreOwner } from "@/lib/store";
 import type { Database, Json } from "@/types/database";
 
 type ListingUpdate = Database["public"]["Tables"]["listings"]["Update"];
 
+/** Tienda personal: todo anuncio es de venta (kind=offer, for_sale). */
 export type CreateListingInput = {
-  kind: "offer" | "want";
   format?: "single" | "deck";
-  for_sale: boolean;
-  for_trade: boolean;
   source_collection_item_id?: string | null;
   source_collection_id?: string | null;
   card_id?: string | null;
@@ -30,7 +26,6 @@ export type CreateListingInput = {
   quantity: number;
   price_cop?: number | null;
   price_negotiable: boolean;
-  trade_for?: string | null;
   description?: string | null;
   city: string;
   photo_paths: string[];
@@ -45,10 +40,7 @@ const COND = ["M", "NM", "LP", "MP", "HP", "DMG", "graded"] as const;
 
 const schema = z
   .object({
-    kind: z.enum(["offer", "want"]),
     format: z.enum(["single", "deck"]).catch("single"),
-    for_sale: z.boolean().catch(false),
-    for_trade: z.boolean().catch(false),
     source_collection_item_id: z.uuid().nullish(),
     source_collection_id: z.uuid().nullish(),
     card_id: z.string().trim().nullish(),
@@ -60,14 +52,9 @@ const schema = z
     quantity: z.coerce.number().int().min(1).max(999).catch(1),
     price_cop: z.coerce.number().int().min(0).max(99_999_999).nullish(),
     price_negotiable: z.boolean().catch(false),
-    trade_for: z.string().trim().max(500).nullish(),
     description: z.string().trim().max(1000).nullish(),
     city: z.string().trim().min(1, { error: "Elige tu ciudad." }).max(60),
     photo_paths: z.array(z.string().trim().min(1)).max(6).default([]),
-  })
-  .refine((d) => d.kind !== "offer" || d.for_sale || d.for_trade, {
-    error: "Marca si la vendes, la cambias, o ambas.",
-    path: ["for_sale"],
   })
   .refine((d) => d.format === "deck" || d.card_name.length >= 1, {
     error: "Elige o escribe la carta.",
@@ -77,11 +64,11 @@ const schema = z
     error: "Falta el deck de origen.",
     path: ["source_collection_id"],
   })
-  .refine((d) => !d.for_sale || (d.price_cop != null && d.price_cop > 0), {
+  .refine((d) => d.price_cop != null && d.price_cop > 0, {
     error: "Ponle un precio a la venta.",
     path: ["price_cop"],
   })
-  .refine((d) => d.kind !== "offer" || d.photo_paths.length > 0, {
+  .refine((d) => d.photo_paths.length > 0, {
     error: "Sube al menos una foto real de la carta.",
     path: ["photo_paths"],
   });
@@ -104,12 +91,12 @@ export async function createListing(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Inicia sesión para publicar." };
+  if (!(await isStoreOwner(user.id))) {
+    return { ok: false, error: "Sólo la tienda puede publicar anuncios." };
+  }
 
   const v = parsed.data;
   const isDeck = v.format === "deck";
-  const isOffer = v.kind === "offer";
-  const forSale = isOffer && v.for_sale;
-  const forTrade = isOffer && v.for_trade;
 
   let resolved: {
     card_id: string | null;
@@ -150,10 +137,10 @@ export async function createListing(
   }
 
   const payload: Record<string, Json> = {
-    kind: v.kind,
+    kind: "offer",
     format: v.format,
-    for_sale: forSale,
-    for_trade: forTrade,
+    for_sale: true,
+    for_trade: false,
     source_collection_item_id: v.source_collection_item_id ?? null,
     source_collection_id: isDeck ? (v.source_collection_id ?? null) : null,
     card_id: resolved.card_id,
@@ -164,12 +151,12 @@ export async function createListing(
     languages: v.languages.length ? [...new Set(v.languages)] : ["any"],
     condition: v.condition || null,
     quantity: isDeck ? 1 : v.quantity,
-    price_cop: forSale ? (v.price_cop ?? null) : null,
-    price_negotiable: forSale ? v.price_negotiable : false,
-    trade_for: forTrade ? (v.trade_for ?? null) : null,
+    price_cop: v.price_cop ?? null,
+    price_negotiable: v.price_negotiable,
+    trade_for: null,
     description: v.description || null,
     city: v.city,
-    photo_paths: isOffer ? v.photo_paths : [],
+    photo_paths: v.photo_paths,
   };
 
   const { data, error } = await supabase.rpc("create_listing", { payload });
@@ -182,42 +169,13 @@ export async function createListing(
         ? "Este anuncio necesita al menos una foto real de la carta."
         : msg.includes("ciudad")
           ? "Elige tu ciudad."
-          : "No se pudo publicar el anuncio. Intenta de nuevo.",
+          : msg.includes("tienda")
+            ? "Sólo la tienda puede publicar anuncios."
+            : "No se pudo publicar el anuncio. Intenta de nuevo.",
     };
   }
 
   const listingId = data as string;
-
-  // Correo a quienes buscan esta carta (el aviso in-app lo hace el trigger).
-  if (isOffer && resolved.card_id) {
-    const cardId = resolved.card_id;
-    const cardName = resolved.card_name;
-    const cardImage = resolved.image_url;
-    const meId = user.id;
-    after(async () => {
-      const admin = createAdminClient();
-      const { data: wants } = await admin
-        .from("listings")
-        .select("user_id")
-        .eq("kind", "want")
-        .eq("status", "active")
-        .eq("card_id", cardId)
-        .neq("user_id", meId);
-      for (const w of wants ?? []) {
-        await emailUser(w.user_id, {
-          subject: "Publicaron una carta que buscas",
-          heading: `Publicaron "${cardName}"`,
-          lines: [
-            `Alguien publicó un anuncio de "${cardName}", que tienes en tu lista de "busco".`,
-          ],
-          ctaLabel: "Ver el anuncio",
-          ctaPath: `/anuncio/${listingId}`,
-          imageUrl: cardImage,
-          imageAlt: cardName,
-        });
-      }
-    });
-  }
 
   revalidatePath("/coleccion");
   if (isDeck && v.source_collection_id) {
@@ -339,7 +297,7 @@ export async function saveListingPhotos(
     return {
       ok: false,
       error: error.message.includes("foto")
-        ? "Un anuncio de venta o cambio necesita al menos una foto."
+        ? "El anuncio necesita al menos una foto."
         : "No se pudieron guardar las fotos.",
     };
   }
@@ -360,22 +318,14 @@ export type EditListingState = {
 const editSchema = z
   .object({
     id: z.uuid(),
-    kind: z.enum(["offer", "want"]),
-    for_sale: z.boolean(),
-    for_trade: z.boolean(),
     languages: z.array(z.enum(LANG)).max(8).default([]),
     condition: z.union([z.enum(COND), z.literal("")]).default(""),
     quantity: z.coerce.number().int().min(1).max(999).catch(1),
     price_cop: z.coerce.number().int().min(0).max(99_999_999).nullish(),
     price_negotiable: z.boolean(),
-    trade_for: z.string().trim().max(500).nullish(),
     description: z.string().trim().max(1000).nullish(),
   })
-  .refine((d) => d.kind !== "offer" || d.for_sale || d.for_trade, {
-    error: "Marca si la vendes, la cambias, o ambas.",
-    path: ["for_sale"],
-  })
-  .refine((d) => !d.for_sale || (d.price_cop != null && d.price_cop > 0), {
+  .refine((d) => d.price_cop != null && d.price_cop > 0, {
     error: "Ponle un precio a la venta.",
     path: ["price_cop"],
   });
@@ -386,9 +336,6 @@ export async function updateListing(
 ): Promise<EditListingState> {
   const raw = {
     id: String(formData.get("id") ?? ""),
-    kind: String(formData.get("kind") ?? ""),
-    for_sale: formData.get("for_sale") === "on",
-    for_trade: formData.get("for_trade") === "on",
     languages:
       formData.get("any_language") === "on"
         ? []
@@ -397,7 +344,6 @@ export async function updateListing(
     quantity: formData.get("quantity"),
     price_cop: formData.get("price_cop") || null,
     price_negotiable: formData.get("price_negotiable") === "on",
-    trade_for: formData.get("trade_for"),
     description: formData.get("description"),
   };
 
@@ -412,9 +358,6 @@ export async function updateListing(
   }
 
   const v = parsed.data;
-  const isOffer = v.kind === "offer";
-  const forSale = isOffer && v.for_sale;
-  const forTrade = isOffer && v.for_trade;
 
   const supabase = await createClient();
   const {
@@ -423,14 +366,14 @@ export async function updateListing(
   if (!user) return { error: "Inicia sesión." };
 
   const patch: ListingUpdate = {
-    for_sale: forSale,
-    for_trade: forTrade,
+    for_sale: true,
+    for_trade: false,
     languages: v.languages.length ? [...new Set(v.languages)] : ["any"],
     condition: v.condition || null,
     quantity: v.quantity,
-    price_cop: forSale ? (v.price_cop ?? null) : null,
-    price_negotiable: forSale ? v.price_negotiable : false,
-    trade_for: forTrade ? (v.trade_for?.trim() || null) : null,
+    price_cop: v.price_cop ?? null,
+    price_negotiable: v.price_negotiable,
+    trade_for: null,
     description: v.description?.trim() || null,
   };
 

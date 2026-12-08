@@ -2,9 +2,12 @@
 
 # El Cambista TCG
 
-Marketplace comunitario de cartas de Pokémon TCG para Colombia:
-vender / cambiar / marcar como "busco". La plataforma sólo conecta usuarios
-(WhatsApp o en persona), no procesa pagos. Dominio: `elcambistatcg.com`.
+**Tienda personal** de cartas de Pokémon TCG en Colombia (desde 2026-12-08;
+antes era un marketplace comunitario de vender / cambiar / "busco"). Sólo la
+cuenta de la tienda (`profiles.is_store`) publica, y sólo anuncios de **venta**;
+los demás usuarios se registran para armar colecciones y decks y compran por
+WhatsApp (botón "Comprar por WhatsApp" en `/anuncio/[id]` al WhatsApp del
+perfil de la tienda). No procesa pagos. Dominio: `elcambistatcg.com`.
 (Antes se llamaba "TCG Barranquilla" y arrancó solo en esa ciudad; el rebrand
 vive en `feat/rediseño-el-cambista`.)
 
@@ -159,6 +162,22 @@ vive en `feat/rediseño-el-cambista`.)
 - Tipos en `src/types/database.ts` a mano (regenerar con `supabase gen types`).
 
 ## Roadmap
+
+- **Fase 6 · tienda personal (2026-12-08)**: se borró toda la data de
+  producción (cuentas, anuncios, tratos, reseñas, fotos; backup local fuera del
+  repo). Migraciones **`20261208000000`** (`profiles.is_store`, sin grant de
+  update — se activa a mano: `update profiles set is_store = true where
+  username = '…'`) y **`20261208000001`** (`create_listing` exige `is_store`,
+  `kind='offer'`, `for_sale`, precio; `for_trade` siempre false). App:
+  `isStoreOwner()` en `src/lib/store.ts` protege `/publicar`, `/panel`,
+  `/panel/[id]/editar` (404 si no es la tienda) y `createListing`.
+  `/explorar` = "Tienda" (sin filtros de modo/ciudad; la consulta fuerza
+  `kind=offer` + `for_sale`). Se **eliminó** el código de tratos, reseñas,
+  reportes, notificaciones y correo (`lib/{deals,reviews,reports,notifications,
+  email}`, sus componentes, `/panel/tratos`, `/notificaciones`,
+  `/api/card-image`); las tablas siguen en la base. Conteo de inventario por
+  idioma: `LanguageSummary` (`components/collection/language-summary.tsx`) en
+  `/coleccion` (total) y `/coleccion/[id]`. Lo de abajo describe fases previas.
 
 - Fase 0 (hecha): scaffold, auth email + Google, `profiles` + RLS, onboarding, shell.
 - Fase 1 slice 1 (hecha): catálogo + colección + publicar + detalle.

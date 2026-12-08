@@ -17,8 +17,8 @@ export function SiteFooter() {
           <LogoMark className="size-6 text-foreground" />
           <p className="max-w-sm">
             <span className="font-semibold text-foreground">{SITE_NAME}</span> ·
-            Hecho por y para la comunidad en Colombia. No procesamos pagos:
-            solo conectamos usuarios.
+            Tienda de Pokémon TCG en Colombia. Las compras se acuerdan por
+            WhatsApp; no procesamos pagos en el sitio.
           </p>
         </div>
         <nav className="flex flex-wrap gap-x-4 gap-y-1">

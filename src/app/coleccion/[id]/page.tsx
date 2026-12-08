@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
+import { isStoreOwner } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import { CardThumb } from "@/components/cards/card-thumb";
 import { CollectionAdmin } from "@/components/collection/collection-admin";
 import { CollectionItemCard } from "@/components/collection/collection-item-card";
 import { CollectionVisibility } from "@/components/collection/collection-visibility";
 import { DeckCover } from "@/components/collection/deck-cover";
+import { LanguageSummary } from "@/components/collection/language-summary";
 import { VIS_META } from "@/components/collection/collection-card";
 
 export async function generateMetadata({
@@ -46,8 +48,12 @@ export default async function CollectionDetailPage({
 
   const isDeck = collection.kind === "deck";
 
-  const [{ data: items }, { data: allCollections }, { data: activeListings }] =
-    await Promise.all([
+  const [
+    { data: items },
+    { data: allCollections },
+    { data: activeListings },
+    isStore,
+  ] = await Promise.all([
       supabase
         .from("collection_items")
         .select("*")
@@ -65,6 +71,7 @@ export default async function CollectionDetailPage({
         )
         .eq("user_id", user.id)
         .in("status", ["active", "reserved"]),
+      isStoreOwner(user.id),
     ]);
 
   const listedMap = new Map<
@@ -128,7 +135,7 @@ export default async function CollectionDetailPage({
         </Button>
       </div>
 
-      {isDeck ? (
+      {isDeck && isStore ? (
         <div className="mb-6 rounded-lg border bg-muted/30 p-4">
           {deckListing ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -142,7 +149,7 @@ export default async function CollectionDetailPage({
             </div>
           ) : (items?.length ?? 0) === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Agrega cartas al deck y luego podrás venderlo o cambiarlo completo.
+              Agrega cartas al deck y luego podrás ponerlo a la venta completo.
             </p>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -152,7 +159,7 @@ export default async function CollectionDetailPage({
               </p>
               <Button asChild size="sm">
                 <Link href={`/publicar?deck=${collection.id}`}>
-                  Vender o cambiar este deck
+                  Vender este deck
                 </Link>
               </Button>
             </div>
@@ -183,6 +190,12 @@ export default async function CollectionDetailPage({
       </div>
 
       {items && items.length > 0 ? (
+        <div className="mb-6">
+          <LanguageSummary items={items} />
+        </div>
+      ) : null}
+
+      {items && items.length > 0 ? (
         <div className="flex flex-col gap-3">
           {items.map((it) => (
             <CollectionItemCard
@@ -190,7 +203,7 @@ export default async function CollectionDetailPage({
               item={it}
               listing={listedMap.get(it.id) ?? null}
               otherCollections={otherCollections}
-              hideListingActions={isDeck}
+              hideListingActions={isDeck || !isStore}
             />
           ))}
         </div>

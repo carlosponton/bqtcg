@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
+import { isStoreOwner } from "@/lib/store";
 import { listManageListings } from "@/lib/listings/query";
 import { Button } from "@/components/ui/button";
 import { ListingManageRow } from "@/components/listings/listing-manage-row";
@@ -23,6 +24,7 @@ export default async function PanelPage() {
     .maybeSingle();
 
   if (!profile?.onboarding_completed) redirect("/bienvenido");
+  if (!(await isStoreOwner(user.id))) notFound();
 
   const listings = await listManageListings(user.id);
   const active = listings.filter((l) => l.status === "active");
@@ -40,9 +42,6 @@ export default async function PanelPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link href="/panel/tratos">Tratos</Link>
-          </Button>
           {profile.username ? (
             <Button asChild variant="outline" size="sm">
               <Link href={`/u/${profile.username}`}>Ver mi perfil</Link>

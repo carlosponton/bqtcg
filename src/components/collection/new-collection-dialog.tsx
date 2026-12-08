@@ -47,7 +47,7 @@ export function NewCollectionDialog() {
             <Input
               id="name"
               name="name"
-              placeholder="Ej. Para cambio, Colección personal…"
+              placeholder="Ej. Bulk en inglés, Colección personal…"
               maxLength={60}
               required
               autoFocus

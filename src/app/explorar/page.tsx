@@ -10,8 +10,8 @@ import { ExploreFilters } from "@/components/listings/explore-filters";
 import { ListingCard } from "@/components/listings/listing-card";
 
 export const metadata: Metadata = {
-  title: "Explorar anuncios",
-  description: `Busca cartas de Pokémon TCG en venta, en cambio o que otros jugadores buscan en ${SITE_NAME}.`,
+  title: "Tienda",
+  description: `Cartas sueltas y decks de Pokémon TCG en venta en ${SITE_NAME}.`,
 };
 
 function pageHref(
@@ -39,10 +39,10 @@ export default async function ExplorarPage({
     <div className="mx-auto max-w-5xl px-4 py-8">
       <header className="mb-5">
         <h1 className="text-2xl font-semibold tracking-tight">
-          Explorar anuncios
+          Tienda
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Cartas en venta, en cambio y en búsqueda de la comunidad.
+          Cartas sueltas y decks en venta. Compras directo por WhatsApp.
         </p>
       </header>
 
@@ -53,17 +53,13 @@ export default async function ExplorarPage({
       <p className="mt-4 mb-3 text-sm text-muted-foreground">
         {total === 0
           ? "Sin resultados"
-          : `${total} ${total === 1 ? "anuncio" : "anuncios"}`}
+          : `${total} ${total === 1 ? "producto" : "productos"}`}
       </p>
 
       {items.length === 0 ? (
         <div className="rounded-xl border border-dashed p-10 text-center">
           <p className="text-sm text-muted-foreground">
-            No hay anuncios que coincidan. Prueba con otros filtros o{" "}
-            <Link href="/publicar" className="underline underline-offset-2">
-              publica el primero
-            </Link>
-            .
+            No hay cartas que coincidan. Prueba con otros filtros.
           </p>
         </div>
       ) : (

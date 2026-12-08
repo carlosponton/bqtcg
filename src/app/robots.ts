@@ -14,7 +14,6 @@ export default function robots(): MetadataRoute.Robots {
         "/bienvenido",
         "/coleccion",
         "/publicar",
-        "/notificaciones",
         "/auth/",
         "/api/",
       ],

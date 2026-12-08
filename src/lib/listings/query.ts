@@ -125,17 +125,14 @@ export async function searchListings(
   let query = supabase
     .from("listings")
     .select(LISTING_COLS, { count: "exact" })
-    .eq("status", "active");
+    .eq("status", "active")
+    .eq("kind", "offer")
+    .eq("for_sale", true);
 
   if (params.q) query = query.ilike("card_name", `%${params.q}%`);
 
-  if (params.mode === "venta") query = query.eq("for_sale", true);
-  else if (params.mode === "cambio") query = query.eq("for_trade", true);
-  else if (params.mode === "busco") query = query.eq("kind", "want");
-
   if (params.format) query = query.eq("format", params.format);
 
-  if (params.city) query = query.eq("city", params.city);
   if (params.language) {
     // Los anuncios "cualquier idioma" (`{any}`) salen en cualquier filtro.
     query = query.or(`languages.cs.{${params.language}},languages.cs.{any}`);
