@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { CollectionCard } from "@/components/collection/collection-card";
 import { DeckCard } from "@/components/collection/deck-card";
+import { LanguageSummary } from "@/components/collection/language-summary";
 import { NewCollectionDialog } from "@/components/collection/new-collection-dialog";
 
 export const metadata: Metadata = { title: "Mis colecciones" };
@@ -34,7 +35,7 @@ export default async function ColeccionesPage() {
         .order("created_at"),
       supabase
         .from("collection_items")
-        .select("collection_id")
+        .select("collection_id, language, quantity")
         .eq("user_id", user.id),
       supabase
         .from("listings")
@@ -70,6 +71,15 @@ export default async function ColeccionesPage() {
         por enlace, o pública en tu perfil.
       </p>
 
+      {(itemRows?.length ?? 0) > 0 ? (
+        <div className="mb-6">
+          <LanguageSummary
+            items={itemRows ?? []}
+            title="Total en tus colecciones y decks"
+          />
+        </div>
+      ) : null}
+
       <div className="flex flex-col gap-3">
         {folders.map((c) => (
           <CollectionCard
@@ -84,7 +94,7 @@ export default async function ColeccionesPage() {
         <div>
           <h2 className="text-xl font-semibold tracking-tight">Mis decks</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Un deck completo con nombre y portada, listo para vender o cambiar.
+            Arma tus decks con nombre y portada.
           </p>
         </div>
         <Button asChild size="sm" variant="outline">

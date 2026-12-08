@@ -70,7 +70,7 @@ export function OnboardingForm({ defaults }: Props) {
           ))}
         </select>
         <p className="text-xs text-muted-foreground">
-          La ciudad donde harías los intercambios en persona.
+          La ciudad donde vives.
         </p>
         <FieldError messages={state.fieldErrors?.city} />
       </div>

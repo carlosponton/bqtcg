@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeftRight, Search, Tag } from "lucide-react";
+import { Layers, MessageCircle, Tag } from "lucide-react";
 
 import { SITE_NAME } from "@/lib/site";
 import { parseExploreParams } from "@/lib/listings/explore";
@@ -15,24 +15,24 @@ import { LogoMark } from "@/components/brand/logo";
 import { TradeCart } from "@/components/brand/trade-cart";
 import { ListingCard } from "@/components/listings/listing-card";
 
-const MODOS = [
+const PUNTOS = [
   {
     icon: Tag,
-    title: "Vendo",
+    title: "Cartas sueltas",
     description:
-      "Publica las cartas que quieres vender, con estado, idioma y precio.",
+      "Cartas con foto real, estado, idioma y precio fijo. Lo que ves es lo que te llega.",
   },
   {
-    icon: ArrowLeftRight,
-    title: "Cambio",
+    icon: Layers,
+    title: "Decks",
     description:
-      "Ofrece cartas para intercambiar y di qué te interesa recibir a cambio.",
+      "Arma y guarda tus decks gratis con el buscador o el escáner, y compra los que tengo armados.",
   },
   {
-    icon: Search,
-    title: "Busco",
+    icon: MessageCircle,
+    title: "Compra por WhatsApp",
     description:
-      "Marca las cartas que estás buscando y entérate cuando alguien las publique.",
+      "Elige la carta y escríbeme con un toque. Entrega en persona o envío a convenir.",
   },
 ];
 
@@ -46,22 +46,22 @@ export default async function HomePage() {
         <div className="flex flex-col items-center gap-6 text-center lg:items-start lg:text-left">
           <span className="inline-flex items-center gap-2 rounded-full border bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
             <LogoMark className="size-4" />
-            La comunidad de Pokémon TCG en Colombia
+            Tienda de Pokémon TCG en Colombia
           </span>
           <h1 className="max-w-2xl text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
-            Cambia, vende y encuentra tus cartas de Pokémon TCG
+            Cartas de Pokémon TCG en venta, listas para tu deck
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground text-pretty">
-            {SITE_NAME} reúne a los jugadores de Colombia en un solo lugar: con
-            perfiles, reputación y avisos cuando aparece la carta que buscas. Sin
-            listas de WhatsApp perdidas.
+            En {SITE_NAME} encuentras cartas sueltas y decks con foto real y
+            precio claro. Arma tu deck en la app y pídeme las cartas que te
+            faltan por WhatsApp.
           </p>
           <div className="flex flex-wrap justify-center gap-3 lg:justify-start">
             <Button asChild size="lg">
-              <Link href="/registro">Crear cuenta gratis</Link>
+              <Link href="/explorar">Ver la tienda</Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link href="/explorar">Explorar anuncios</Link>
+              <Link href="/coleccion/nuevo-deck">Arma tu deck</Link>
             </Button>
           </div>
         </div>
@@ -72,7 +72,7 @@ export default async function HomePage() {
         <section className="pb-16">
           <div className="mb-4 flex items-baseline justify-between">
             <h2 className="border-l-4 border-gold pl-3 text-xl font-bold tracking-tight">
-              Últimos anuncios
+              Recién llegadas
             </h2>
             <Link
               href="/explorar"
@@ -92,7 +92,7 @@ export default async function HomePage() {
       ) : null}
 
       <section className="grid gap-4 pb-16 sm:grid-cols-3">
-        {MODOS.map((modo) => (
+        {PUNTOS.map((modo) => (
           <Card key={modo.title}>
             <CardHeader>
               <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -107,14 +107,14 @@ export default async function HomePage() {
 
       <section className="mb-20 rounded-xl border bg-secondary/50 p-6 text-center sm:p-10">
         <h2 className="text-2xl font-bold tracking-tight">
-          ¿Ya juegas en una tienda de la ciudad?
+          ¿Estás armando un deck?
         </h2>
         <p className="mx-auto mt-2 max-w-lg text-muted-foreground">
-          {SITE_NAME} está arrancando. Crea tu cuenta, publica tus primeras
-          cartas y ayúdanos a que la comunidad se mueva aquí.
+          Crea tu cuenta gratis, guarda tus colecciones y decks, y mira qué
+          cartas te faltan en la tienda.
         </p>
         <Button asChild className="mt-4">
-          <Link href="/registro">Empezar</Link>
+          <Link href="/registro">Crear cuenta gratis</Link>
         </Button>
       </section>
     </div>

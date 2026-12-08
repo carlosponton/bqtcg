@@ -5,10 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 
 import { LANGUAGES, CONDITIONS } from "@/lib/listings";
-import { CITIES } from "@/lib/site";
 import {
   EXPLORE_FORMATS,
-  EXPLORE_MODES,
   EXPLORE_SORTS,
 } from "@/lib/listings/explore";
 import { cn } from "@/lib/utils";
@@ -28,9 +26,7 @@ export function ExploreFilters() {
 
   const anyActive =
     Boolean(params.get("q")) ||
-    Boolean(params.get("modo")) ||
     Boolean(params.get("formato")) ||
-    Boolean(params.get("ciudad")) ||
     Boolean(params.get("idioma")) ||
     Boolean(params.get("estado")) ||
     Boolean(params.get("precio_min")) ||
@@ -75,43 +71,15 @@ export function ExploreFilters() {
 
       <div className="flex flex-wrap gap-2">
         <select
-          value={params.get("modo") ?? ""}
-          onChange={(e) => push({ modo: e.target.value })}
-          className={FIELD}
-          aria-label="Tipo de anuncio"
-        >
-          <option value="">Todos</option>
-          {EXPLORE_MODES.map((m) => (
-            <option key={m.value} value={m.value}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-
-        <select
           value={params.get("formato") ?? ""}
           onChange={(e) => push({ formato: e.target.value })}
           className={FIELD}
           aria-label="Formato"
         >
-          <option value="">Carta o deck</option>
+          <option value="">Cartas y decks</option>
           {EXPLORE_FORMATS.map((f) => (
             <option key={f.value} value={f.value}>
               {f.label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={params.get("ciudad") ?? ""}
-          onChange={(e) => push({ ciudad: e.target.value })}
-          className={FIELD}
-          aria-label="Ciudad"
-        >
-          <option value="">Ciudad</option>
-          {CITIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
             </option>
           ))}
         </select>

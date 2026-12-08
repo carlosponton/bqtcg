@@ -33,8 +33,8 @@ export default async function NuevoDeckPage() {
         <CardHeader>
           <CardTitle>Nuevo deck</CardTitle>
           <CardDescription>
-            Una lista de cartas con nombre y portada que luego puedes vender o
-            cambiar completa.
+            Una lista de cartas con nombre y portada. Agrégale cartas con el
+            buscador o el escáner.
           </CardDescription>
         </CardHeader>
         <CardContent>

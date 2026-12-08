@@ -4,9 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
-import { getMyDealForListing } from "@/lib/deals/query";
-import { findCollectionMatches } from "@/lib/collection/query";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import {
   conditionLabel,
   formatCOP,
@@ -18,9 +16,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardThumb } from "@/components/cards/card-thumb";
-import { CollectionMatchCallout } from "@/components/collection/collection-match-callout";
-import { StartDeal } from "@/components/deals/start-deal";
-import { ReportDialog } from "@/components/reports/report-dialog";
 import type { Listing } from "@/types/database";
 
 async function loadListing(id: string) {
@@ -37,18 +32,6 @@ async function loadListing(id: string) {
 
   if (!listing || listing.status === "removed") return null;
 
-  const isViewerAudience = Boolean(user) && user!.id !== listing.user_id;
-
-  const [myDeal, collectionMatches] = await Promise.all([
-    isViewerAudience ? getMyDealForListing(user!.id, id) : null,
-    isViewerAudience && listing.kind === "want"
-      ? findCollectionMatches(user!.id, {
-          card_id: listing.card_id,
-          card_name: listing.card_name,
-        })
-      : [],
-  ]);
-
   const [{ data: photos }, { data: owner }, { data: deckCards }] =
     await Promise.all([
       supabase
@@ -59,7 +42,7 @@ async function loadListing(id: string) {
       supabase
         .from("profiles")
         .select(
-          "username, display_name, avatar_url, city, whatsapp, show_whatsapp, rating_avg, rating_count, is_verified",
+          "username, display_name, avatar_url, city, whatsapp",
         )
         .eq("id", listing.user_id)
         .maybeSingle(),
@@ -77,8 +60,6 @@ async function loadListing(id: string) {
     photos: photos ?? [],
     owner,
     viewer: user,
-    myDeal,
-    collectionMatches,
     deckCards: deckCards ?? [],
   };
 }
@@ -112,8 +93,8 @@ export async function generateMetadata({
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  reserved: "Reservado",
-  closed: "Cerrado",
+  reserved: "Apartada",
+  closed: "Vendida",
 };
 
 export default async function AnuncioPage({
@@ -123,24 +104,19 @@ export default async function AnuncioPage({
   const data = await loadListing(id);
   if (!data) notFound();
 
-  const { listing, photos, owner, viewer, myDeal, collectionMatches, deckCards } =
-    data;
+  const { listing, photos, owner, viewer, deckCards } = data;
   const isDeck = listing.format === "deck";
   const deckTotal = deckCards.reduce((n, c) => n + (c.quantity ?? 1), 0);
   const isOwner = viewer?.id === listing.user_id;
-  const ownerName =
-    owner?.display_name || owner?.username || "Usuario";
-  const ownerSharesWhatsapp =
-    !isOwner && owner?.show_whatsapp === true && Boolean(owner?.whatsapp);
-  // El WhatsApp se revela desde que el trato está en curso (`confirmed`), y
-  // sigue visible una vez `completed`.
-  const dealRevealsContact =
-    myDeal?.status === "confirmed" || myDeal?.status === "completed";
-  const canContactWhatsapp =
-    Boolean(viewer) && ownerSharesWhatsapp && dealRevealsContact;
+  const storeName = owner?.display_name || owner?.username || SITE_NAME;
+  const available = listing.status === "active";
+  const canBuy = !isOwner && available && Boolean(owner?.whatsapp);
 
   const modeLabel = listingModeLabel(listing);
-  const waMessage = `Hola, te escribo por tu anuncio en ${SITE_NAME}: "${listing.card_name}" (${modeLabel}).`;
+  const itemLabel = isDeck ? `el deck "${listing.card_name}"` : `"${listing.card_name}"`;
+  const waMessage = `Hola, quiero comprar ${itemLabel}${
+    listing.price_cop ? ` (${formatCOP(listing.price_cop)})` : ""
+  } que vi en ${SITE_NAME}: ${SITE_URL}/anuncio/${listing.id}`;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -191,10 +167,6 @@ export default async function AnuncioPage({
             ) : null}
           </div>
 
-          {collectionMatches.length > 0 ? (
-            <CollectionMatchCallout matches={collectionMatches} />
-          ) : null}
-
           {listing.for_sale && listing.price_cop ? (
             <p className="text-xl font-semibold">
               {formatCOP(listing.price_cop)}
@@ -204,19 +176,6 @@ export default async function AnuncioPage({
                 </span>
               ) : null}
             </p>
-          ) : null}
-
-          {listing.for_trade ? (
-            <div>
-              <p className="text-sm font-medium">
-                {listing.for_sale ? "También acepta cambio" : "Busca a cambio"}
-              </p>
-              {listing.trade_for ? (
-                <p className="text-sm text-muted-foreground">
-                  {listing.trade_for}
-                </p>
-              ) : null}
-            </div>
           ) : null}
 
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
@@ -234,11 +193,7 @@ export default async function AnuncioPage({
             ) : null}
             {isDeck ? null : (
               <>
-                <dt className="text-muted-foreground">
-                  {listing.kind === "want"
-                    ? "Cantidad buscada"
-                    : "Cantidad disponible"}
-                </dt>
+                <dt className="text-muted-foreground">Cantidad disponible</dt>
                 <dd>{listing.quantity}</dd>
               </>
             )}
@@ -287,74 +242,42 @@ export default async function AnuncioPage({
             </div>
           ) : null}
 
-          {/* Vendedor / contacto */}
+          {/* Compra */}
           <div className="rounded-lg border p-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-medium">{ownerName}</p>
-                <p className="text-xs text-muted-foreground">
-                  {owner?.rating_count
-                    ? `★ ${owner.rating_avg.toFixed(1)} (${owner.rating_count})`
-                    : "Sin reseñas todavía"}
-                  {owner?.is_verified ? " · Verificado" : ""}
-                </p>
-              </div>
-              {owner?.username ? (
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/u/${owner.username}`}>Ver perfil</Link>
-                </Button>
-              ) : null}
-            </div>
+            <p className="text-sm font-medium">Vende: {storeName}</p>
+            {listing.city ? (
+              <p className="text-xs text-muted-foreground">
+                Entrega en {listing.city} o envío a convenir.
+              </p>
+            ) : null}
 
             {isOwner ? (
-              <p className="mt-3 text-sm text-muted-foreground">
-                Este es tu anuncio.
-              </p>
-            ) : !viewer ? (
-              <Button asChild className="mt-3 w-full" variant="outline">
-                <Link href={`/login?redirect=/anuncio/${listing.id}`}>
-                  Inicia sesión para ver el contacto
-                </Link>
-              </Button>
-            ) : !ownerSharesWhatsapp ? (
-              <p className="mt-3 text-sm text-muted-foreground">
-                Este usuario no compartió WhatsApp. Mira su perfil.
-              </p>
-            ) : canContactWhatsapp ? (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-muted-foreground">
+                  Este es tu anuncio.
+                </p>
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/panel/${listing.id}/editar`}>Editar</Link>
+                </Button>
+              </div>
+            ) : canBuy ? (
               <Button asChild className="mt-3 w-full">
                 <a
                   href={whatsappLink(owner!.whatsapp!, waMessage)}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Contactar por WhatsApp
+                  Comprar por WhatsApp
                 </a>
               </Button>
             ) : (
               <p className="mt-3 text-sm text-muted-foreground">
-                Verás el WhatsApp cuando quien publica acepte el trato (aquí
-                abajo).
+                {available
+                  ? "Pronto podrás comprar esta carta por WhatsApp."
+                  : "Esta carta ya no está disponible."}
               </p>
             )}
           </div>
-
-          {viewer && !isOwner ? (
-            <>
-              <StartDeal
-                listingId={listing.id}
-                listingStatus={listing.status}
-                listingQuantity={listing.quantity}
-                deal={myDeal}
-              />
-              <div className="-ml-2">
-                <ReportDialog
-                  targetType="listing"
-                  targetId={listing.id}
-                  label="Reportar anuncio"
-                />
-              </div>
-            </>
-          ) : null}
         </div>
       </div>
     </div>

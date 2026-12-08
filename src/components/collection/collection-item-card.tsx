@@ -17,16 +17,9 @@ type Props = {
   listing: { for_sale: boolean; for_trade: boolean } | null;
   /** otras colecciones del usuario, para mover la carta */
   otherCollections: { id: string; name: string }[];
-  /** oculta vender/cambiar por carta (los decks se venden completos) */
+  /** oculta "Vender" (decks se venden completos; sólo la tienda publica) */
   hideListingActions?: boolean;
 };
-
-function listedLabel(l: { for_sale: boolean; for_trade: boolean }): string {
-  if (l.for_sale && l.for_trade) return "En venta y cambio";
-  if (l.for_sale) return "En venta";
-  if (l.for_trade) return "En cambio";
-  return "Publicada";
-}
 
 export function CollectionItemCard({
   item,
@@ -56,16 +49,11 @@ export function CollectionItemCard({
 
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {hideListingActions ? null : listing ? (
-            <Badge variant="secondary">{listedLabel(listing)}</Badge>
+            <Badge variant="secondary">En venta</Badge>
           ) : (
             <>
               <Button asChild size="xs" variant="outline">
-                <Link href={`/publicar?desde=${item.id}&modo=sale`}>Vender</Link>
-              </Button>
-              <Button asChild size="xs" variant="outline">
-                <Link href={`/publicar?desde=${item.id}&modo=trade`}>
-                  Cambiar
-                </Link>
+                <Link href={`/publicar?desde=${item.id}`}>Vender</Link>
               </Button>
             </>
           )}

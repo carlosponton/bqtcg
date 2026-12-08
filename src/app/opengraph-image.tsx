@@ -63,11 +63,10 @@ export default function OgImage() {
             maxWidth: 940,
           }}
         >
-          Cambia, vende y encuentra tus cartas de Pokémon TCG
+          Cartas de Pokémon TCG en venta, listas para tu deck
         </div>
         <div style={{ fontSize: 30, color: "#6f5d48", marginTop: 26 }}>
-          Marketplace de la comunidad en Colombia · sin listas de WhatsApp
-          perdidas
+          Tienda en Colombia · cartas sueltas y decks · compra por WhatsApp
         </div>
         <div
           style={{
