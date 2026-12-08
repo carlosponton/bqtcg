@@ -39,7 +39,6 @@ export type CreateListingInput = {
   price_negotiable: boolean;
   description?: string | null;
   city: string;
-  photo_paths: string[];
 };
 
 export type CreateListingResult =
@@ -116,7 +115,6 @@ const schema = z
     price_negotiable: z.boolean().catch(false),
     description: z.string().trim().max(1000).nullish(),
     city: z.string().trim().min(1, { error: "Elige tu ciudad." }).max(60),
-    photo_paths: z.array(z.string().trim().min(1)).max(6).default([]),
   })
   .refine((d) => d.format === "deck" || d.card_name.length >= 1, {
     error: "Elige o escribe la carta.",
@@ -133,11 +131,7 @@ const schema = z
   .refine(
     (d) => d.format !== "deck" || (d.price_cop != null && d.price_cop > 0),
     { error: "Ponle un precio a la venta.", path: ["price_cop"] },
-  )
-  .refine((d) => d.photo_paths.length > 0, {
-    error: "Sube al menos una foto real de la carta.",
-    path: ["photo_paths"],
-  });
+  );
 
 export async function createListing(
   input: CreateListingInput,
@@ -228,7 +222,7 @@ export async function createListing(
     trade_for: null,
     description: v.description || null,
     city: v.city,
-    photo_paths: v.photo_paths,
+    photo_paths: [],
   };
 
   const { data, error } = await supabase.rpc("create_listing", { payload });
@@ -238,7 +232,7 @@ export async function createListing(
     return {
       ok: false,
       error: msg.includes("foto")
-        ? "Este anuncio necesita al menos una foto real de la carta."
+        ? "La base todavía exige foto: falta correr la migración 20261209000002."
         : msg.includes("ciudad")
           ? "Elige tu ciudad."
           : msg.includes("tienda")
@@ -354,42 +348,6 @@ export async function bumpListing(id: string): Promise<ListingActionResult> {
 /** Baja el anuncio (borrado suave: queda como "removed"). */
 export async function removeListing(id: string): Promise<ListingActionResult> {
   return ownListingMutation(id, { status: "removed" });
-}
-
-/** Reemplaza el set de fotos de un anuncio propio (vía RPC SECURITY DEFINER). */
-export async function saveListingPhotos(
-  listingId: string,
-  paths: string[],
-): Promise<ListingActionResult> {
-  if (!z.uuid().safeParse(listingId).success) {
-    return { ok: false, error: "Anuncio no válido." };
-  }
-  const clean = paths.map((p) => p.trim()).filter(Boolean).slice(0, 6);
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Inicia sesión." };
-
-  const { error } = await supabase.rpc("replace_listing_photos", {
-    p_listing_id: listingId,
-    p_paths: clean,
-  });
-
-  if (error) {
-    return {
-      ok: false,
-      error: error.message.includes("foto")
-        ? "El anuncio necesita al menos una foto."
-        : "No se pudieron guardar las fotos.",
-    };
-  }
-
-  revalidatePath("/panel");
-  revalidatePath("/explorar");
-  revalidatePath(`/anuncio/${listingId}`);
-  return { ok: true };
 }
 
 // --- Editar un anuncio propio -----------------------------------------------
