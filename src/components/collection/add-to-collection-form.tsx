@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 
 import { addToCollection, type FormState } from "@/lib/collection/actions";
-import { CONDITIONS, LANGUAGES } from "@/lib/listings";
+import { CONDITIONS, FINISHES, LANGUAGES, STAMPS } from "@/lib/listings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,6 +59,38 @@ export function AddToCollectionForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
+          <Label htmlFor="finish">Acabado</Label>
+          <Select name="finish" defaultValue="normal">
+            <SelectTrigger id="finish">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {FINISHES.map((f) => (
+                <SelectItem key={f.value} value={f.value}>
+                  {f.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="stamp">Sello</Label>
+          <Select name="stamp" defaultValue="none">
+            <SelectTrigger id="stamp">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STAMPS.map((s) => (
+                <SelectItem key={s.value} value={s.value}>
+                  {s.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="condition">Estado (opcional)</Label>
           <Select name="condition">
             <SelectTrigger id="condition">
@@ -94,7 +126,7 @@ export function AddToCollectionForm({
           name="note"
           rows={2}
           maxLength={280}
-          placeholder="Ej. tengo 2, una en inglés y una en español"
+          placeholder="Ej. centrado, detalles de la carta…"
         />
         <FieldError messages={state.fieldErrors?.note} />
       </div>

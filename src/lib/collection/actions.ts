@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { resolveCard } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/server";
+import { FINISHES, STAMPS } from "@/lib/listings";
 import type { CollectionVisibility } from "@/types/database";
 
 export type FormState = {
@@ -16,6 +17,8 @@ export type FormState = {
 
 const LANG = ["es", "en", "jp", "pt", "fr", "de", "it", "other"] as const;
 const COND = ["M", "NM", "LP", "MP", "HP", "DMG", "graded"] as const;
+const FINISH_VALUES: string[] = FINISHES.map((f) => f.value);
+const STAMP_VALUES: string[] = STAMPS.map((s) => s.value);
 const VIS = ["private", "unlisted", "public"] as const;
 
 async function requireUser() {
@@ -250,6 +253,14 @@ const addSchema = z.object({
     .max(160),
   card_image: z.string().trim().optional(),
   language: z.enum(LANG).catch("es"),
+  finish: z
+    .string()
+    .refine((v) => FINISH_VALUES.includes(v))
+    .catch("normal"),
+  stamp: z
+    .string()
+    .refine((v) => STAMP_VALUES.includes(v))
+    .catch("none"),
   condition: z.union([z.enum(COND), z.literal("")]).optional(),
   quantity: z.coerce.number().int().min(1).max(999).catch(1),
   note: z.string().trim().max(280).optional(),
@@ -288,6 +299,8 @@ export async function addToCollection(
     set_name: resolved.set_name,
     image_url: resolved.image_url,
     language: v.language,
+    finish: v.finish,
+    stamp: v.stamp,
     condition: v.condition || null,
     quantity: v.quantity,
     note: v.note || null,

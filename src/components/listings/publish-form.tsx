@@ -34,6 +34,8 @@ type FromCollection = {
   card_name: string;
   image_url: string | null;
   language: string;
+  finish: string;
+  stamp: string;
   quantity: number;
   condition: string | null;
 };
@@ -206,6 +208,8 @@ export function PublishForm({
           defaultVariants={[
             {
               language: fromCollectionItem?.language ?? "es",
+              finish: fromCollectionItem?.finish,
+              stamp: fromCollectionItem?.stamp,
               quantity: fromCollectionItem?.quantity ?? 1,
             },
           ]}

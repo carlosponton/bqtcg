@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 
-import { CONDITIONS, FINISHES, LANGUAGES } from "@/lib/listings";
+import { CONDITIONS, FINISHES, LANGUAGES, STAMPS } from "@/lib/listings";
 import {
   EXPLORE_FORMATS,
   EXPLORE_SORTS,
@@ -29,6 +29,7 @@ export function ExploreFilters() {
     Boolean(params.get("formato")) ||
     Boolean(params.get("idioma")) ||
     Boolean(params.get("acabado")) ||
+    Boolean(params.get("sello")) ||
     Boolean(params.get("estado")) ||
     Boolean(params.get("precio_min")) ||
     Boolean(params.get("precio_max"));
@@ -109,6 +110,20 @@ export function ExploreFilters() {
           {FINISHES.map((f) => (
             <option key={f.value} value={f.value}>
               {f.label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={params.get("sello") ?? ""}
+          onChange={(e) => push({ sello: e.target.value })}
+          className={FIELD}
+          aria-label="Sello"
+        >
+          <option value="">Sello</option>
+          {STAMPS.filter((x) => x.value !== "none").map((x) => (
+            <option key={x.value} value={x.value}>
+              {x.label}
             </option>
           ))}
         </select>

@@ -199,6 +199,15 @@ vive en `feat/rediseño-el-cambista`.)
   "usar" de `PriceHint` pone a cada fila el de su acabado. Filtro `?acabado=`
   en `/explorar` (`language_variants @> [{"finish": X}]`). Referencia de
   formato: lacuevadenick.com (un producto por acabado/idioma/estado).
+- **Sellos (Liga…) + inventario por acabado (2026-12-09)**: la variante suma
+  `stamp` (`STAMPS`: none, league "Liga", prerelease, staff, other) →
+  `variantKey` = `idioma|acabado|sello`. `collection_items` gana `finish` y
+  `stamp` (migración `20261209000001`, default normal / none); el form de
+  agregar los pide, publicar desde un ítem los precarga, y `LanguageSummary`
+  cuenta además sellos y acabados especiales (`summarizeSpecials`). Filtro
+  `?sello=` en `/explorar`; badge dorado "Liga" en la tarjeta. El "usar" del
+  precio de referencia no pisa el precio de filas con sello (TCGplayer no los
+  separa).
 
 - Fase 0 (hecha): scaffold, auth email + Google, `profiles` + RLS, onboarding, shell.
 - Fase 1 slice 1 (hecha): catálogo + colección + publicar + detalle.

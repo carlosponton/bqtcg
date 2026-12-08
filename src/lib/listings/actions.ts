@@ -9,7 +9,9 @@ import { createClient } from "@/lib/supabase/server";
 import { isStoreOwner } from "@/lib/store";
 import {
   DEFAULT_FINISH,
+  DEFAULT_STAMP,
   FINISHES,
+  STAMPS,
   variantKey,
   variantsTotals,
   type LanguageVariant,
@@ -52,13 +54,19 @@ const FINISH = FINISHES.map((f) => f.value) as [
   ...(typeof FINISHES)[number]["value"][],
 ];
 
-/** Variantes idioma + acabado; `minQty` 1 al publicar, 0 al editar (agotado). */
+const STAMP = STAMPS.map((f) => f.value) as [
+  (typeof STAMPS)[number]["value"],
+  ...(typeof STAMPS)[number]["value"][],
+];
+
+/** Variantes idioma + acabado + sello; `minQty` 1 al publicar, 0 al editar. */
 function variantsSchema(minQty: 0 | 1) {
   return z
     .array(
       z.object({
         language: z.enum(LANG, { error: "Elige el idioma." }),
         finish: z.enum(FINISH).catch(DEFAULT_FINISH),
+        stamp: z.enum(STAMP).catch(DEFAULT_STAMP),
         quantity: z.coerce
           .number({ error: "Revisa la cantidad." })
           .int({ error: "Revisa la cantidad." })
@@ -74,7 +82,7 @@ function variantsSchema(minQty: 0 | 1) {
     .min(1, { error: "Agrega al menos un idioma con su precio." })
     .max(24)
     .refine((vs) => new Set(vs.map(variantKey)).size === vs.length, {
-      error: "Repetiste un idioma con el mismo acabado.",
+      error: "Repetiste una variante (mismo idioma, acabado y sello).",
     })
     .refine((vs) => vs.some((v) => v.quantity > 0), {
       error: "Al menos un idioma debe tener cantidad.",

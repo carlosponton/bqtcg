@@ -112,37 +112,61 @@ export const FINISHES = [
 
 export const DEFAULT_FINISH = "normal";
 
+/**
+ * Sellos impresos en la carta (independientes del acabado: una carta de Liga
+ * puede ser reverse). Suelen cambiar el precio frente a la misma carta sin sello.
+ */
+export const STAMPS = [
+  { value: "none", label: "Sin sello" },
+  { value: "league", label: "Liga" },
+  { value: "prerelease", label: "Prerelease" },
+  { value: "staff", label: "Staff" },
+  { value: "other", label: "Otro sello" },
+] as const;
+
+export const DEFAULT_STAMP = "none";
+
+export function stampLabel(value: string | null | undefined): string {
+  return STAMPS.find((x) => x.value === value)?.label ?? value ?? "";
+}
+
 export function finishLabel(value: string | null | undefined, short = false): string {
   const f = FINISHES.find((x) => x.value === value);
   if (!f) return value ?? "";
   return short ? f.short : f.label;
 }
 
-/** Una variante de un anuncio: idioma + acabado, cuántas hay y a qué precio. */
+/** Una variante de un anuncio: idioma + acabado + sello, cuántas hay y a qué precio. */
 export type LanguageVariant = {
   language: string;
   finish: string;
+  stamp: string;
   quantity: number;
   price_cop: number;
 };
 
-/** "Inglés · Reverse Holo" (el acabado normal no se nombra). */
-export function variantLabel(v: Pick<LanguageVariant, "language" | "finish">): string {
-  const lang = languageLabel(v.language);
-  return v.finish && v.finish !== DEFAULT_FINISH
-    ? `${lang} · ${finishLabel(v.finish)}`
-    : lang;
+/** "Inglés · Reverse Holo · Liga" (acabado normal y sin sello no se nombran). */
+export function variantLabel(
+  v: Pick<LanguageVariant, "language" | "finish"> & { stamp?: string },
+): string {
+  const parts = [languageLabel(v.language)];
+  if (v.finish && v.finish !== DEFAULT_FINISH) parts.push(finishLabel(v.finish));
+  if (v.stamp && v.stamp !== DEFAULT_STAMP) parts.push(stampLabel(v.stamp));
+  return parts.join(" · ");
 }
 
-export const variantKey = (v: Pick<LanguageVariant, "language" | "finish">) =>
-  `${v.language}|${v.finish}`;
+export const variantKey = (
+  v: Pick<LanguageVariant, "language" | "finish"> & { stamp?: string },
+) => `${v.language}|${v.finish}|${v.stamp ?? DEFAULT_STAMP}`;
 
 const LANGUAGE_VALUES: readonly string[] = LANGUAGES.map((l) => l.value);
 const FINISH_VALUES: readonly string[] = FINISHES.map((f) => f.value);
+const STAMP_VALUES: readonly string[] = STAMPS.map((f) => f.value);
 
 /**
  * Lee `listings.language_variants` (jsonb) descartando lo que no sea válido.
- * Las variantes guardadas antes de los acabados se leen como "normal".
+ * Las variantes guardadas antes de los acabados / sellos se leen como
+ * "normal" / "sin sello".
  */
 export function parseLanguageVariants(raw: unknown): LanguageVariant[] {
   if (!Array.isArray(raw)) return [];
@@ -150,19 +174,29 @@ export function parseLanguageVariants(raw: unknown): LanguageVariant[] {
   const out: LanguageVariant[] = [];
   for (const v of raw) {
     if (!v || typeof v !== "object") continue;
-    const { language, finish, quantity, price_cop } = v as Record<string, unknown>;
+    const { language, finish, stamp, quantity, price_cop } = v as Record<string, unknown>;
     if (typeof language !== "string" || !LANGUAGE_VALUES.includes(language)) continue;
     const fin =
       typeof finish === "string" && FINISH_VALUES.includes(finish)
         ? finish
         : DEFAULT_FINISH;
-    const key = `${language}|${fin}`;
+    const stm =
+      typeof stamp === "string" && STAMP_VALUES.includes(stamp)
+        ? stamp
+        : DEFAULT_STAMP;
+    const key = `${language}|${fin}|${stm}`;
     if (seen.has(key)) continue;
     const q = Number(quantity);
     const p = Number(price_cop);
     if (!Number.isInteger(q) || q < 0 || !Number.isFinite(p) || p <= 0) continue;
     seen.add(key);
-    out.push({ language, finish: fin, quantity: q, price_cop: Math.round(p) });
+    out.push({
+      language,
+      finish: fin,
+      stamp: stm,
+      quantity: q,
+      price_cop: Math.round(p),
+    });
   }
   return out;
 }
@@ -186,6 +220,7 @@ export function listingVariants(l: {
       {
         language: langs[0],
         finish: DEFAULT_FINISH,
+        stamp: DEFAULT_STAMP,
         quantity: l.quantity,
         price_cop: l.price_cop,
       },
