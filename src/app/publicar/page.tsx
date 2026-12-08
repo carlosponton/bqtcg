@@ -63,6 +63,7 @@ export default async function PublicarPage({
     card_name: string;
     image_url: string | null;
     language: string;
+    quantity: number;
     condition: string | null;
   } | null = null;
 
@@ -70,7 +71,7 @@ export default async function PublicarPage({
     const { data } = await supabase
       .from("collection_items")
       .select(
-        "id, card_id, custom_card_name, card_name, image_url, language, condition",
+        "id, card_id, custom_card_name, card_name, image_url, language, quantity, condition",
       )
       .eq("id", desde)
       .eq("user_id", user.id)

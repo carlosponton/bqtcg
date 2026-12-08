@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import { listingPhotoUrl } from "@/lib/listings";
+import { listingPhotoUrl, parseLanguageVariants } from "@/lib/listings";
 import { PAGE_SIZE, type ExploreParams } from "@/lib/listings/explore";
 import type { ListingFormat, ListingKind, ListingStatus } from "@/types/database";
 
@@ -17,6 +17,8 @@ export type ListingListItem = {
   languages: string[];
   condition: string | null;
   price_cop: number | null;
+  /** hay idiomas con precios distintos: `price_cop` es el mínimo ("desde") */
+  price_varies: boolean;
   price_negotiable: boolean;
   trade_for: string | null;
   city: string;
@@ -26,7 +28,7 @@ export type ListingListItem = {
 };
 
 const LISTING_COLS =
-  "id, user_id, kind, format, for_sale, for_trade, card_name, set_name, image_url, languages, condition, price_cop, price_negotiable, trade_for, city, status, bumped_at, listing_photos(storage_path, sort_order)";
+  "id, user_id, kind, format, for_sale, for_trade, card_name, set_name, image_url, languages, language_variants, condition, price_cop, price_negotiable, trade_for, city, status, bumped_at, listing_photos(storage_path, sort_order)";
 
 type ListingRowWithPhotos = {
   id: string;
@@ -39,6 +41,7 @@ type ListingRowWithPhotos = {
   set_name: string | null;
   image_url: string | null;
   languages: string[] | null;
+  language_variants: unknown;
   condition: string | null;
   price_cop: number | null;
   price_negotiable: boolean;
@@ -76,6 +79,9 @@ function shape(
     languages: row.languages ?? [],
     condition: row.condition,
     price_cop: row.price_cop,
+    price_varies:
+      new Set(parseLanguageVariants(row.language_variants).map((v) => v.price_cop))
+        .size > 1,
     price_negotiable: row.price_negotiable,
     trade_for: row.trade_for,
     city: row.city,

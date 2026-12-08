@@ -23,7 +23,14 @@ const FINISH_LABEL: Record<string, string> = {
  * del catálogo, con un botón para copiarlo al campo de precio. Es orientativo:
  * mercado internacional, no un precio sugerido para Colombia.
  */
-export function PriceHint({ cardId }: { cardId: string }) {
+export function PriceHint({
+  cardId,
+  onUse,
+}: {
+  cardId: string;
+  /** si se da, "usar" llama aquí en vez de llenar el input `#price_cop` */
+  onUse?: (market: number) => void;
+}) {
   const [data, setData] = useState<PriceData | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -56,6 +63,10 @@ export function PriceHint({ cardId }: { cardId: string }) {
   const finishLabel = FINISH_LABEL[data.finish ?? ""] ?? data.finish;
 
   function useAsPrice() {
+    if (onUse) {
+      onUse(market);
+      return;
+    }
     const input = document.getElementById(
       "price_cop",
     ) as HTMLInputElement | null;

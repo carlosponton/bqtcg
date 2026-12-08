@@ -24,7 +24,7 @@ import {
 import { CardPicker } from "@/components/cards/card-picker";
 import { CardThumb } from "@/components/cards/card-thumb";
 import { PhotoUploader } from "@/components/listings/photo-uploader";
-import { PriceHint } from "@/components/listings/price-hint";
+import { LanguageVariantsEditor } from "@/components/listings/language-variants-editor";
 import { LanguageMultiPicker } from "@/components/listings/language-multi-picker";
 
 type FromCollection = {
@@ -34,6 +34,7 @@ type FromCollection = {
   card_name: string;
   image_url: string | null;
   language: string;
+  quantity: number;
   condition: string | null;
 };
 
@@ -86,8 +87,15 @@ export function PublishForm({
       setError("Elige una carta del catálogo o escríbela a mano.");
       return;
     }
-    if (!(Number(fd.get("price_cop")) > 0)) {
+    const variants = isDeck
+      ? undefined
+      : (JSON.parse(String(fd.get("variants") ?? "[]")) as CreateListingInput["variants"]);
+    if (isDeck && !(Number(fd.get("price_cop")) > 0)) {
       setError("Ponle un precio a la venta.");
+      return;
+    }
+    if (variants && variants.some((v) => !(v.price_cop > 0))) {
+      setError("Ponle precio a cada idioma.");
       return;
     }
     if (files.length === 0) {
@@ -126,13 +134,14 @@ export function PublishForm({
       card_image: isDeck
         ? (deck?.coverImage ?? null)
         : (fd.get("card_image") as string) || null,
+      variants,
       languages:
         fd.get("any_language") === "on"
           ? []
           : (fd.getAll("languages") as string[]),
       condition: (fd.get("condition") as string) || null,
       quantity: isDeck ? 1 : Number(fd.get("quantity") || 1),
-      price_cop: Number(fd.get("price_cop") || 0) || null,
+      price_cop: isDeck ? Number(fd.get("price_cop") || 0) || null : null,
       price_negotiable: fd.get("price_negotiable") === "on",
       description: (fd.get("description") as string) || null,
       city: (fd.get("city") as string) || "",
@@ -189,11 +198,19 @@ export function PublishForm({
         </div>
       ) : null}
 
-      <LanguageMultiPicker
-        defaultLanguages={
-          fromCollectionItem?.language ? [fromCollectionItem.language] : ["es"]
-        }
-      />
+      {isDeck ? (
+        <LanguageMultiPicker defaultLanguages={["es"]} />
+      ) : (
+        <LanguageVariantsEditor
+          cardId={catalogCardId}
+          defaultVariants={[
+            {
+              language: fromCollectionItem?.language ?? "es",
+              quantity: fromCollectionItem?.quantity ?? 1,
+            },
+          ]}
+        />
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
@@ -215,20 +232,6 @@ export function PublishForm({
           </Select>
         </div>
 
-        {!isDeck ? (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="quantity">Cantidad</Label>
-            <Input
-              id="quantity"
-              name="quantity"
-              type="number"
-              min={1}
-              max={999}
-              defaultValue={1}
-            />
-          </div>
-        ) : null}
-
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="city">Ciudad</Label>
           <Select name="city" defaultValue={defaultCity ?? undefined}>
@@ -246,28 +249,25 @@ export function PublishForm({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="price_cop">Precio (COP)</Label>
-              <Input
-                id="price_cop"
-                name="price_cop"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                step={100}
-                placeholder="15000"
-              />
-            </div>
-            <label className="flex items-end gap-2 pb-2 text-sm">
-              <input type="checkbox" name="price_negotiable" className="size-4" />
-              Precio negociable
-            </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {isDeck ? (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="price_cop">Precio (COP)</Label>
+            <Input
+              id="price_cop"
+              name="price_cop"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              step={100}
+              placeholder="15000"
+            />
           </div>
-          {!isDeck && catalogCardId ? (
-            <PriceHint cardId={catalogCardId} />
-          ) : null}
+        ) : null}
+        <label className="flex items-end gap-2 pb-2 text-sm">
+          <input type="checkbox" name="price_negotiable" className="size-4" />
+          Precio negociable
+        </label>
       </div>
 
       <div className="flex flex-col gap-1.5">

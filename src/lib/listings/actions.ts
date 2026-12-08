@@ -7,6 +7,7 @@ import { z } from "zod";
 import { resolveCard } from "@/lib/catalog";
 import { createClient } from "@/lib/supabase/server";
 import { isStoreOwner } from "@/lib/store";
+import { variantsTotals, type LanguageVariant } from "@/lib/listings";
 import type { Database, Json } from "@/types/database";
 
 type ListingUpdate = Database["public"]["Tables"]["listings"]["Update"];
@@ -20,7 +21,9 @@ export type CreateListingInput = {
   custom_card_name?: string | null;
   card_name: string;
   card_image?: string | null;
-  /** Idiomas del anuncio; array vacío = "cualquier idioma". */
+  /** Carta suelta: idiomas con su cantidad y precio. */
+  variants?: LanguageVariant[];
+  /** Deck: idiomas del anuncio; array vacío = "cualquier idioma". */
   languages: string[];
   condition?: string | null;
   quantity: number;
@@ -38,6 +41,44 @@ export type CreateListingResult =
 const LANG = ["es", "en", "jp", "pt", "fr", "de", "it", "other"] as const;
 const COND = ["M", "NM", "LP", "MP", "HP", "DMG", "graded"] as const;
 
+/** Variantes por idioma; `minQty` 1 al publicar, 0 al editar (agotado). */
+function variantsSchema(minQty: 0 | 1) {
+  return z
+    .array(
+      z.object({
+        language: z.enum(LANG, { error: "Elige el idioma." }),
+        quantity: z.coerce
+          .number({ error: "Revisa la cantidad." })
+          .int({ error: "Revisa la cantidad." })
+          .min(minQty, { error: "Revisa la cantidad." })
+          .max(999),
+        price_cop: z.coerce
+          .number({ error: "Ponle precio a cada idioma." })
+          .int({ error: "Ponle precio a cada idioma." })
+          .min(1, { error: "Ponle precio a cada idioma." })
+          .max(99_999_999),
+      }),
+    )
+    .min(1, { error: "Agrega al menos un idioma con su precio." })
+    .max(LANG.length)
+    .refine((vs) => new Set(vs.map((v) => v.language)).size === vs.length, {
+      error: "Cada idioma va una sola vez.",
+    })
+    .refine((vs) => vs.some((v) => v.quantity > 0), {
+      error: "Al menos un idioma debe tener cantidad.",
+    });
+}
+
+/** Lee el JSON del input oculto `variants` de `LanguageVariantsEditor`. */
+function readVariantsField(value: FormDataEntryValue | null): unknown {
+  if (typeof value !== "string" || !value) return undefined;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return undefined;
+  }
+}
+
 const schema = z
   .object({
     format: z.enum(["single", "deck"]).catch("single"),
@@ -47,6 +88,7 @@ const schema = z
     custom_card_name: z.string().trim().max(120).nullish(),
     card_name: z.string().trim().max(160).default(""),
     card_image: z.string().trim().nullish(),
+    variants: variantsSchema(1).optional(),
     languages: z.array(z.enum(LANG)).max(8).default([]),
     condition: z.union([z.enum(COND), z.literal(""), z.null()]).optional(),
     quantity: z.coerce.number().int().min(1).max(999).catch(1),
@@ -64,10 +106,14 @@ const schema = z
     error: "Falta el deck de origen.",
     path: ["source_collection_id"],
   })
-  .refine((d) => d.price_cop != null && d.price_cop > 0, {
-    error: "Ponle un precio a la venta.",
-    path: ["price_cop"],
+  .refine((d) => d.format === "deck" || d.variants != null, {
+    error: "Agrega al menos un idioma con su precio.",
+    path: ["variants"],
   })
+  .refine(
+    (d) => d.format !== "deck" || (d.price_cop != null && d.price_cop > 0),
+    { error: "Ponle un precio a la venta.", path: ["price_cop"] },
+  )
   .refine((d) => d.photo_paths.length > 0, {
     error: "Sube al menos una foto real de la carta.",
     path: ["photo_paths"],
@@ -97,6 +143,8 @@ export async function createListing(
 
   const v = parsed.data;
   const isDeck = v.format === "deck";
+  const variants = isDeck ? null : (v.variants ?? []);
+  const totals = variants ? variantsTotals(variants) : null;
 
   let resolved: {
     card_id: string | null;
@@ -148,10 +196,14 @@ export async function createListing(
     card_name: resolved.card_name,
     set_name: resolved.set_name,
     image_url: resolved.image_url,
-    languages: v.languages.length ? [...new Set(v.languages)] : ["any"],
+    languages: totals
+      ? totals.languages
+      : v.languages.length
+        ? [...new Set(v.languages)]
+        : ["any"],
     condition: v.condition || null,
-    quantity: isDeck ? 1 : v.quantity,
-    price_cop: v.price_cop ?? null,
+    quantity: totals ? totals.quantity : 1,
+    price_cop: totals ? totals.price_cop : (v.price_cop ?? null),
     price_negotiable: v.price_negotiable,
     trade_for: null,
     description: v.description || null,
@@ -176,6 +228,18 @@ export async function createListing(
   }
 
   const listingId = data as string;
+
+  // La RPC no conoce las variantes: se guardan como dueña del anuncio.
+  if (variants) {
+    const { error: vErr } = await supabase
+      .from("listings")
+      .update({ language_variants: variants })
+      .eq("id", listingId)
+      .eq("user_id", user.id);
+    if (vErr) {
+      console.error("[createListing] language_variants", vErr.message);
+    }
+  }
 
   revalidatePath("/coleccion");
   if (isDeck && v.source_collection_id) {
@@ -318,6 +382,7 @@ export type EditListingState = {
 const editSchema = z
   .object({
     id: z.uuid(),
+    variants: variantsSchema(0).optional(),
     languages: z.array(z.enum(LANG)).max(8).default([]),
     condition: z.union([z.enum(COND), z.literal("")]).default(""),
     quantity: z.coerce.number().int().min(1).max(999).catch(1),
@@ -325,10 +390,10 @@ const editSchema = z
     price_negotiable: z.boolean(),
     description: z.string().trim().max(1000).nullish(),
   })
-  .refine((d) => d.price_cop != null && d.price_cop > 0, {
-    error: "Ponle un precio a la venta.",
-    path: ["price_cop"],
-  });
+  .refine(
+    (d) => d.variants != null || (d.price_cop != null && d.price_cop > 0),
+    { error: "Ponle un precio a la venta.", path: ["price_cop"] },
+  );
 
 export async function updateListing(
   _prev: EditListingState,
@@ -336,6 +401,7 @@ export async function updateListing(
 ): Promise<EditListingState> {
   const raw = {
     id: String(formData.get("id") ?? ""),
+    variants: readVariantsField(formData.get("variants")),
     languages:
       formData.get("any_language") === "on"
         ? []
@@ -365,13 +431,24 @@ export async function updateListing(
   } = await supabase.auth.getUser();
   if (!user) return { error: "Inicia sesión." };
 
+  const totals = v.variants ? variantsTotals(v.variants) : null;
+
   const patch: ListingUpdate = {
     for_sale: true,
     for_trade: false,
-    languages: v.languages.length ? [...new Set(v.languages)] : ["any"],
+    ...(totals
+      ? {
+          languages: totals.languages,
+          quantity: totals.quantity,
+          price_cop: totals.price_cop,
+          language_variants: v.variants,
+        }
+      : {
+          languages: v.languages.length ? [...new Set(v.languages)] : ["any"],
+          quantity: v.quantity,
+          price_cop: v.price_cop ?? null,
+        }),
     condition: v.condition || null,
-    quantity: v.quantity,
-    price_cop: v.price_cop ?? null,
     price_negotiable: v.price_negotiable,
     trade_for: null,
     description: v.description?.trim() || null,

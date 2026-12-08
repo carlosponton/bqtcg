@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 
 import { updateListing, type EditListingState } from "@/lib/listings/actions";
-import { CONDITIONS } from "@/lib/listings";
+import { CONDITIONS, listingVariants } from "@/lib/listings";
 import type { Listing } from "@/types/database";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CardThumb } from "@/components/cards/card-thumb";
 import { LanguageMultiPicker } from "@/components/listings/language-multi-picker";
+import { LanguageVariantsEditor } from "@/components/listings/language-variants-editor";
 
 const SELECT =
   "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -26,6 +27,8 @@ type Props = {
     | "set_name"
     | "image_url"
     | "languages"
+    | "language_variants"
+    | "card_id"
     | "condition"
     | "quantity"
     | "price_cop"
@@ -72,31 +75,52 @@ export function EditListingForm({ listing }: Props) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-          <Label htmlFor="price_cop">Precio (COP)</Label>
-          <Input
-            id="price_cop"
-            name="price_cop"
-            type="number"
-            min={0}
-            inputMode="numeric"
-            defaultValue={listing.price_cop ?? ""}
+      {isDeck ? null : (
+        <div className="flex flex-col gap-1">
+          <LanguageVariantsEditor
+            allowZero
+            cardId={listing.card_id}
+            defaultVariants={listingVariants(listing)}
           />
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={negotiable}
-              onCheckedChange={(v) => setNegotiable(v === true)}
-            />
-            Precio negociable
-          </label>
-          {state.fieldErrors?.price_cop ? (
+          {state.fieldErrors?.variants ? (
             <p className="text-xs text-destructive">
-              {state.fieldErrors.price_cop}
+              {state.fieldErrors.variants}
             </p>
           ) : null}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-2">
+        {isDeck ? (
+          <>
+            <Label htmlFor="price_cop">Precio (COP)</Label>
+            <Input
+              id="price_cop"
+              name="price_cop"
+              type="number"
+              min={0}
+              inputMode="numeric"
+              defaultValue={listing.price_cop ?? ""}
+            />
+          </>
+        ) : null}
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={negotiable}
+            onCheckedChange={(v) => setNegotiable(v === true)}
+          />
+          Precio negociable
+        </label>
+        {state.fieldErrors?.price_cop ? (
+          <p className="text-xs text-destructive">
+            {state.fieldErrors.price_cop}
+          </p>
+        ) : null}
       </div>
 
-      <LanguageMultiPicker defaultLanguages={listing.languages} />
+      {isDeck ? (
+        <LanguageMultiPicker defaultLanguages={listing.languages} />
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
@@ -116,19 +140,6 @@ export function EditListingForm({ listing }: Props) {
           </select>
         </div>
 
-        {isDeck ? null : (
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="quantity">Cantidad</Label>
-            <Input
-              id="quantity"
-              name="quantity"
-              type="number"
-              min={1}
-              max={999}
-              defaultValue={listing.quantity}
-            />
-          </div>
-        )}
       </div>
 
       <div className="flex flex-col gap-2">

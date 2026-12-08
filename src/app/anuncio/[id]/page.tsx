@@ -11,11 +11,13 @@ import {
   languagesLabel,
   listingModeLabel,
   listingPhotoUrl,
+  listingVariants,
   whatsappLink,
 } from "@/lib/listings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardThumb } from "@/components/cards/card-thumb";
+import { BuyPanel } from "@/components/listings/buy-panel";
 import type { Listing } from "@/types/database";
 
 async function loadListing(id: string) {
@@ -112,6 +114,11 @@ export default async function AnuncioPage({
   const available = listing.status === "active";
   const canBuy = !isOwner && available && Boolean(owner?.whatsapp);
 
+  const variants = isDeck ? [] : listingVariants(listing);
+  const prices = variants.map((v) => v.price_cop);
+  const minPrice = prices.length ? Math.min(...prices) : listing.price_cop;
+  const multiPrice = new Set(prices).size > 1;
+
   const modeLabel = listingModeLabel(listing);
   const itemLabel = isDeck ? `el deck "${listing.card_name}"` : `"${listing.card_name}"`;
   const waMessage = `Hola, quiero comprar ${itemLabel}${
@@ -167,9 +174,14 @@ export default async function AnuncioPage({
             ) : null}
           </div>
 
-          {listing.for_sale && listing.price_cop ? (
+          {minPrice ? (
             <p className="text-xl font-semibold">
-              {formatCOP(listing.price_cop)}
+              {multiPrice ? (
+                <span className="mr-1 text-sm font-normal text-muted-foreground">
+                  desde
+                </span>
+              ) : null}
+              {formatCOP(minPrice)}
               {listing.price_negotiable ? (
                 <span className="ml-2 text-sm font-normal text-muted-foreground">
                   negociable
@@ -179,19 +191,23 @@ export default async function AnuncioPage({
           ) : null}
 
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">
-              {listing.languages.filter((l) => l !== "any").length > 1
-                ? "Idiomas"
-                : "Idioma"}
-            </dt>
-            <dd>{languagesLabel(listing.languages)}</dd>
+            {variants.length > 0 ? null : (
+              <>
+                <dt className="text-muted-foreground">
+                  {listing.languages.filter((l) => l !== "any").length > 1
+                    ? "Idiomas"
+                    : "Idioma"}
+                </dt>
+                <dd>{languagesLabel(listing.languages)}</dd>
+              </>
+            )}
             {listing.condition ? (
               <>
                 <dt className="text-muted-foreground">Estado</dt>
                 <dd>{conditionLabel(listing.condition)}</dd>
               </>
             ) : null}
-            {isDeck ? null : (
+            {isDeck || variants.length > 0 ? null : (
               <>
                 <dt className="text-muted-foreground">Cantidad disponible</dt>
                 <dd>{listing.quantity}</dd>
@@ -251,6 +267,19 @@ export default async function AnuncioPage({
               </p>
             ) : null}
 
+            {variants.length > 0 && (available || isOwner) ? (
+              <div className="mt-3">
+                <BuyPanel
+                  variants={variants}
+                  cardName={listing.card_name}
+                  listingUrl={`${SITE_URL}/anuncio/${listing.id}`}
+                  storeWhatsapp={owner?.whatsapp ?? null}
+                  negotiable={listing.price_negotiable}
+                  ownerView={isOwner}
+                />
+              </div>
+            ) : null}
+
             {isOwner ? (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground">
@@ -260,7 +289,7 @@ export default async function AnuncioPage({
                   <Link href={`/panel/${listing.id}/editar`}>Editar</Link>
                 </Button>
               </div>
-            ) : canBuy ? (
+            ) : variants.length > 0 && available ? null : canBuy ? (
               <Button asChild className="mt-3 w-full">
                 <a
                   href={whatsappLink(owner!.whatsapp!, waMessage)}

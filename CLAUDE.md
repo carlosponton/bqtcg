@@ -178,6 +178,17 @@ vive en `feat/rediseño-el-cambista`.)
   `/api/card-image`); las tablas siguen en la base. Conteo de inventario por
   idioma: `LanguageSummary` (`components/collection/language-summary.tsx`) en
   `/coleccion` (total) y `/coleccion/[id]`. Lo de abajo describe fases previas.
+- **Precio por idioma (2026-12-09)**: una carta suelta lleva
+  `listings.language_variants jsonb` = `[{language, quantity, price_cop}]`
+  (migración `20261209000000`). `languages` / `quantity` / `price_cop` se
+  siguen guardando derivados (idiomas, suma, precio mínimo) vía
+  `variantsTotals()` para filtros y orden; `create_listing` no cambió — la
+  server action escribe las variantes después, como dueña (RLS). Helpers
+  `parseLanguageVariants` / `listingVariants` (con respaldo para anuncios sin
+  variantes) en `@/lib/listings`. UI: `LanguageVariantsEditor` (input oculto
+  `variants` en JSON) en publicar/editar; `BuyPanel` en `/anuncio/[id]` (el
+  comprador elige idioma, el WhatsApp lo menciona); tarjetas con "desde". Los
+  decks siguen con un precio + `LanguageMultiPicker`.
 
 - Fase 0 (hecha): scaffold, auth email + Google, `profiles` + RLS, onboarding, shell.
 - Fase 1 slice 1 (hecha): catálogo + colección + publicar + detalle.
