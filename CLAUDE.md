@@ -208,6 +208,13 @@ vive en `feat/rediseño-el-cambista`.)
   `?sello=` en `/explorar`; badge dorado "Liga" en la tarjeta. El "usar" del
   precio de referencia no pisa el precio de filas con sello (TCGplayer no los
   separa).
+- **Sin fotos en anuncios (2026-12-09)**: la tienda no sube fotos; los
+  anuncios se ven con la imagen del catálogo (o la portada del deck).
+  Migración `20261209000002` = `create_listing` sin el chequeo de ≥1 foto. Se
+  quitaron `PhotoUploader`, `ListingPhotoManager` y `saveListingPhotos`; la
+  tabla `listing_photos`, la RPC `replace_listing_photos` y la ruta
+  `/api/listings/photos` siguen (la ruta la usa el `CardPicker` para la imagen
+  opcional de cartas a mano).
 
 - Fase 0 (hecha): scaffold, auth email + Google, `profiles` + RLS, onboarding, shell.
 - Fase 1 slice 1 (hecha): catálogo + colección + publicar + detalle.
