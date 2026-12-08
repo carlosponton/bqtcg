@@ -20,7 +20,7 @@ const PUNTOS = [
     icon: Tag,
     title: "Cartas sueltas",
     description:
-      "Cartas con foto real, estado, idioma y precio fijo. Lo que ves es lo que te llega.",
+      "Cada carta con su idioma, acabado, estado y precio claros. Lo que ves es lo que te llega.",
   },
   {
     icon: Layers,
@@ -52,8 +52,8 @@ export default async function HomePage() {
             Cartas de Pokémon TCG en venta, listas para tu deck
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground text-pretty">
-            En {SITE_NAME} encuentras cartas sueltas y decks con foto real y
-            precio claro. Arma tu deck en la app y pídeme las cartas que te
+            En {SITE_NAME} encuentras cartas sueltas y decks con precio claro
+            por idioma y acabado. Arma tu deck en la app y pídeme las cartas que te
             faltan por WhatsApp.
           </p>
           <div className="flex flex-wrap justify-center gap-3 lg:justify-start">

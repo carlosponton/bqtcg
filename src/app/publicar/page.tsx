@@ -88,8 +88,8 @@ export default async function PublicarPage({
           <CardTitle>{deck ? "Publicar deck" : "Publicar anuncio"}</CardTitle>
           <CardDescription>
             {deck
-              ? "Pon el deck completo a la venta. Necesita al menos una foto real."
-              : "Pon una carta a la venta. Necesita precio y al menos una foto real."}
+              ? "Pon el deck completo a la venta. Se muestra con su portada."
+              : "Pon una carta a la venta con sus variantes y precios. Se muestra con la imagen oficial de la carta."}
           </CardDescription>
         </CardHeader>
         <CardContent>

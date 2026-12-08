@@ -4,10 +4,6 @@ import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { createListing, type CreateListingInput } from "@/lib/listings/actions";
-import {
-  removeStoragePhotos,
-  uploadListingPhotos,
-} from "@/lib/listings/photo-upload";
 import { CITIES } from "@/lib/site";
 import { CONDITIONS } from "@/lib/listings";
 import { Button } from "@/components/ui/button";
@@ -23,7 +19,6 @@ import {
 } from "@/components/ui/select";
 import { CardPicker } from "@/components/cards/card-picker";
 import { CardThumb } from "@/components/cards/card-thumb";
-import { PhotoUploader } from "@/components/listings/photo-uploader";
 import { LanguageVariantsEditor } from "@/components/listings/language-variants-editor";
 import { LanguageMultiPicker } from "@/components/listings/language-multi-picker";
 
@@ -63,7 +58,6 @@ export function PublishForm({
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const isDeck = Boolean(deck);
-  const [files, setFiles] = useState<File[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Carta del catálogo elegida, para el precio de referencia de TCGplayer.
@@ -100,29 +94,12 @@ export function PublishForm({
       setError("Ponle precio a cada idioma.");
       return;
     }
-    if (files.length === 0) {
-      setError("Sube al menos una foto real.");
-      return;
-    }
     if (!String(fd.get("city") ?? "").trim()) {
       setError("Elige tu ciudad.");
       return;
     }
 
     setPending(true);
-
-    let photoPaths: string[] = [];
-    try {
-      photoPaths = await uploadListingPhotos(files, userId);
-    } catch (e) {
-      setPending(false);
-      setError(
-        e instanceof Error && e.message
-          ? `No se pudieron subir las fotos. ${e.message}`
-          : "No se pudieron subir las fotos. Revisa tu conexión e intenta de nuevo.",
-      );
-      return;
-    }
 
     const input: CreateListingInput = {
       format: isDeck ? "deck" : "single",
@@ -147,7 +124,6 @@ export function PublishForm({
       price_negotiable: fd.get("price_negotiable") === "on",
       description: (fd.get("description") as string) || null,
       city: (fd.get("city") as string) || "",
-      photo_paths: photoPaths,
     };
 
     const res = await createListing(input);
@@ -155,7 +131,6 @@ export function PublishForm({
     if (!res.ok) {
       setPending(false);
       setError(res.error);
-      if (photoPaths.length) void removeStoragePhotos(photoPaths);
       return;
     }
 
@@ -272,11 +247,6 @@ export function PublishForm({
           <input type="checkbox" name="price_negotiable" className="size-4" />
           Precio negociable
         </label>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label>{isDeck ? "Fotos del deck real" : "Fotos de la carta real"}</Label>
-        <PhotoUploader value={files} onChange={setFiles} max={6} />
       </div>
 
       <div className="flex flex-col gap-1.5">
