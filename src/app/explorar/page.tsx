@@ -42,7 +42,7 @@ export default async function ExplorarPage({
           Tienda
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Cartas sueltas y decks en venta. Compras directo por WhatsApp.
+          Cartas sueltas y decks en venta. Pago seguro con Mercado Pago y envío a toda Colombia.
         </p>
       </header>
 

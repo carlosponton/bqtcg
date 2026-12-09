@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Layers, MessageCircle, Tag } from "lucide-react";
+import { Layers, ShieldCheck, Tag } from "lucide-react";
 
 import { SITE_NAME } from "@/lib/site";
 import { parseExploreParams } from "@/lib/listings/explore";
@@ -29,10 +29,10 @@ const PUNTOS = [
       "Arma y guarda tus decks gratis con el buscador o el escáner, y compra los que tengo armados.",
   },
   {
-    icon: MessageCircle,
-    title: "Compra por WhatsApp",
+    icon: ShieldCheck,
+    title: "Pago seguro",
     description:
-      "Elige la carta y escríbeme con un toque. Entrega en persona o envío a convenir.",
+      "Arma tu carrito y paga con Mercado Pago (tarjeta o PSE). Envío a toda Colombia o recoges en persona.",
   },
 ];
 
@@ -53,8 +53,8 @@ export default async function HomePage() {
           </h1>
           <p className="max-w-xl text-lg text-muted-foreground text-pretty">
             En {SITE_NAME} encuentras cartas sueltas y decks con precio claro
-            por idioma y acabado. Arma tu deck en la app y pídeme las cartas que te
-            faltan por WhatsApp.
+            por idioma y acabado. Arma tu deck en la app y compra las cartas que te
+            faltan con pago seguro.
           </p>
           <div className="flex flex-wrap justify-center gap-3 lg:justify-start">
             <Button asChild size="lg">

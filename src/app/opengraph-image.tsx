@@ -66,7 +66,7 @@ export default function OgImage() {
           Cartas de Pokémon TCG en venta, listas para tu deck
         </div>
         <div style={{ fontSize: 30, color: "#6f5d48", marginTop: 26 }}>
-          Tienda en Colombia · cartas sueltas y decks · compra por WhatsApp
+          Tienda en Colombia · cartas sueltas y decks · envío a toda Colombia
         </div>
         <div
           style={{

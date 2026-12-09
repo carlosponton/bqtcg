@@ -18,6 +18,14 @@ export type ListingStatus = "active" | "reserved" | "closed" | "removed";
 export type ListingFormat = "single" | "deck";
 export type CollectionVisibility = "private" | "unlisted" | "public";
 export type CollectionKind = "folder" | "deck";
+export type OrderDelivery = "shipping" | "pickup";
+export type OrderStatus = "pending" | "paid" | "expired" | "refunded" | "conflict";
+export type OrderFulfillment =
+  | "new"
+  | "ready"
+  | "shipped"
+  | "delivered"
+  | "cancelled";
 export type DealStatus =
   | "pending"
   | "confirmed"
@@ -279,6 +287,66 @@ export interface Database {
         Relationships: [];
       };
 
+      orders: {
+        Row: {
+          id: string;
+          access_token: string;
+          buyer_id: string | null;
+          buyer_name: string;
+          buyer_email: string;
+          buyer_phone: string;
+          delivery: OrderDelivery;
+          ship_department: string | null;
+          ship_city: string | null;
+          ship_address: string | null;
+          ship_notes: string | null;
+          subtotal_cop: number;
+          shipping_cop: number;
+          total_cop: number;
+          status: OrderStatus;
+          fulfillment: OrderFulfillment;
+          tracking: string | null;
+          mp_preference_id: string | null;
+          mp_init_point: string | null;
+          mp_payment_id: string | null;
+          mp_status: string | null;
+          mp_status_detail: string | null;
+          expires_at: string;
+          paid_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: Record<string, never>; // se crea sólo vía rpc('create_order')
+        Update: {
+          fulfillment?: OrderFulfillment;
+          tracking?: string | null;
+          mp_preference_id?: string | null;
+          mp_init_point?: string | null;
+          expires_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+
+      order_items: {
+        Row: {
+          id: string;
+          order_id: string;
+          listing_id: string;
+          variant_key: string | null;
+          card_name: string;
+          variant_label: string | null;
+          image_url: string | null;
+          unit_price_cop: number;
+          quantity: number;
+          closed_listing: boolean;
+          created_at: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+
       listing_photos: {
         Row: {
           id: string;
@@ -434,6 +502,24 @@ export interface Database {
     Views: Record<string, never>;
 
     Functions: {
+      create_order: {
+        Args: { payload: Json };
+        Returns: Json;
+      };
+      apply_payment: {
+        Args: {
+          p_order: string;
+          p_payment_id: string;
+          p_status: string;
+          p_status_detail: string;
+          p_amount: number;
+        };
+        Returns: string;
+      };
+      release_expired_orders: {
+        Args: Record<string, never>;
+        Returns: number;
+      };
       complete_onboarding: {
         Args: { payload: Json };
         Returns: undefined;
@@ -493,3 +579,5 @@ export type Review = Database["public"]["Tables"]["reviews"]["Row"];
 export type Report = Database["public"]["Tables"]["reports"]["Row"];
 export type Notification =
   Database["public"]["Tables"]["notifications"]["Row"];
+export type Order = Database["public"]["Tables"]["orders"]["Row"];
+export type OrderItem = Database["public"]["Tables"]["order_items"]["Row"];

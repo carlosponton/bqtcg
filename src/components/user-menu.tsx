@@ -48,6 +48,9 @@ export function UserMenu({ username, displayName, avatarUrl, isStore }: Props) {
             <DropdownMenuItem asChild>
               <Link href="/panel">Mis anuncios</Link>
             </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/panel/pedidos">Pedidos</Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
         ) : null}

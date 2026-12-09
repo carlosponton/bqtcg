@@ -5,9 +5,9 @@
 **Tienda personal** de cartas de Pokémon TCG en Colombia (desde 2026-12-08;
 antes era un marketplace comunitario de vender / cambiar / "busco"). Sólo la
 cuenta de la tienda (`profiles.is_store`) publica, y sólo anuncios de **venta**;
-los demás usuarios se registran para armar colecciones y decks y compran por
-WhatsApp (botón "Comprar por WhatsApp" en `/anuncio/[id]` al WhatsApp del
-perfil de la tienda). No procesa pagos. Dominio: `elcambistatcg.com`.
+los demás usuarios se registran para armar colecciones y decks. Se compra con
+**carrito + Mercado Pago (Checkout Pro)**, como invitado (ver "Pagos con
+Mercado Pago" en el Roadmap). Dominio: `elcambistatcg.com`.
 (Antes se llamaba "TCG Barranquilla" y arrancó solo en esa ciudad; el rebrand
 vive en `feat/rediseño-el-cambista`.)
 
@@ -215,6 +215,33 @@ vive en `feat/rediseño-el-cambista`.)
   tabla `listing_photos`, la RPC `replace_listing_photos` y la ruta
   `/api/listings/photos` siguen (la ruta la usa el `CardPicker` para la imagen
   opcional de cartas a mano).
+
+- **Pagos con Mercado Pago (2026-12-08)**: carrito en `localStorage`
+  (`src/lib/cart.ts`, `useCart` con `useSyncExternalStore`; tipo compartido en
+  `cart-shared.ts`) → `/carrito` (`CartView`: precio/stock frescos vía
+  `getCartQuote`, form de invitado, envío fijo `SHIPPING_COST_COP` o recoger
+  gratis en la ciudad del perfil de la tienda) → `startCheckout`
+  (`src/lib/orders/actions.ts`) llama a la RPC **`create_order`** (secret key;
+  precios desde la base; **reserva el stock** descontándolo de
+  `language_variants` con `listing_take`, todo o nada; decks → `reserved`) y crea
+  la preferencia (`src/lib/mercadopago.ts`, `fetch` sin SDK, excluye efectivo,
+  vence con la reserva de `ORDER_RESERVATION_MINUTES`) → redirect a
+  `init_point`. Webhook `POST /api/mercadopago/webhook` (evento Pagos) y el
+  retorno `/pedido/[id]?t=<access_token>&payment_id=` llaman a `syncPayment`
+  (`orders/sync.ts`), que **siempre re-consulta el pago a la API de MP** y
+  aplica `apply_payment` (approved → `paid`; pago tardío re-reserva o queda
+  `conflict`; monto menor → `conflict`; in_process amplía la reserva 3 h).
+  `x-signature` se valida pero un fallo sólo se loguea (el manifest no estaba
+  confirmado en la doc). `release_expired_orders` devuelve stock de pedidos
+  vencidos: pg_cron cada 5 min + cada `create_order` + `/api/cron/release-orders`
+  (Bearer `CRON_SECRET`). Tablas `orders` / `order_items` (RLS: sólo la tienda
+  lee; escritura sólo por funciones, `revoke execute` a anon/authenticated).
+  Migraciones **`20261210000000..006`** (una función por archivo). Tienda:
+  `/panel/pedidos` (estado de despacho + guía, `setOrderFulfillment`). Se quitó
+  la compra por WhatsApp. Env: `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`,
+  `CRON_SECRET`. MP no acepta `back_urls`/webhook en localhost: sólo se mandan
+  si `NEXT_PUBLIC_SITE_URL` es https. Pruebas SQL de la lógica de stock con
+  PGlite (fuera del repo).
 
 - Fase 0 (hecha): scaffold, auth email + Google, `profiles` + RLS, onboarding, shell.
 - Fase 1 slice 1 (hecha): catálogo + colección + publicar + detalle.

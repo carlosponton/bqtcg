@@ -47,6 +47,9 @@ export default async function PanelPage() {
               <Link href={`/u/${profile.username}`}>Ver mi perfil</Link>
             </Button>
           ) : null}
+          <Button asChild variant="outline" size="sm">
+            <Link href="/panel/pedidos">Pedidos</Link>
+          </Button>
           <Button asChild size="sm">
             <Link href="/publicar">Publicar anuncio</Link>
           </Button>
