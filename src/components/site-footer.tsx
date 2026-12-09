@@ -17,8 +17,8 @@ export function SiteFooter() {
           <LogoMark className="size-6 text-foreground" />
           <p className="max-w-sm">
             <span className="font-semibold text-foreground">{SITE_NAME}</span> ·
-            Tienda de Pokémon TCG en Colombia. Las compras se acuerdan por
-            WhatsApp; no procesamos pagos en el sitio.
+            Tienda de Pokémon TCG en Colombia. Los pagos se procesan con
+            Mercado Pago; no guardamos datos de tarjetas.
           </p>
         </div>
         <nav className="flex flex-wrap gap-x-4 gap-y-1">

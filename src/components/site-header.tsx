@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NAV_LINKS } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/logo";
+import { CartButton } from "@/components/cart/cart-button";
 import { MobileNav } from "@/components/mobile-nav";
 import { UserMenu } from "@/components/user-menu";
 
@@ -51,6 +52,7 @@ export async function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-1.5">
+          <CartButton />
           {user ? (
             <UserMenu
               username={profile?.username ?? null}

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { SHIPPING_COST_COP, SITE_NAME } from "@/lib/site";
+import { mercadoPagoEnabled } from "@/lib/mercadopago";
 import {
   conditionLabel,
   formatCOP,
@@ -12,12 +13,12 @@ import {
   listingModeLabel,
   listingPhotoUrl,
   listingVariants,
-  whatsappLink,
 } from "@/lib/listings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardThumb } from "@/components/cards/card-thumb";
 import { BuyPanel } from "@/components/listings/buy-panel";
+import { AddDeckToCart } from "@/components/cart/add-deck-to-cart";
 import type { Listing } from "@/types/database";
 
 async function loadListing(id: string) {
@@ -44,7 +45,7 @@ async function loadListing(id: string) {
       supabase
         .from("profiles")
         .select(
-          "username, display_name, avatar_url, city, whatsapp",
+          "username, display_name, avatar_url, city",
         )
         .eq("id", listing.user_id)
         .maybeSingle(),
@@ -112,7 +113,7 @@ export default async function AnuncioPage({
   const isOwner = viewer?.id === listing.user_id;
   const storeName = owner?.display_name || owner?.username || SITE_NAME;
   const available = listing.status === "active";
-  const canBuy = !isOwner && available && Boolean(owner?.whatsapp);
+  const paymentsEnabled = mercadoPagoEnabled();
 
   const variants = isDeck ? [] : listingVariants(listing);
   const prices = variants.map((v) => v.price_cop);
@@ -120,10 +121,6 @@ export default async function AnuncioPage({
   const multiPrice = new Set(prices).size > 1;
 
   const modeLabel = listingModeLabel(listing);
-  const itemLabel = isDeck ? `el deck "${listing.card_name}"` : `"${listing.card_name}"`;
-  const waMessage = `Hola, quiero comprar ${itemLabel}${
-    listing.price_cop ? ` (${formatCOP(listing.price_cop)})` : ""
-  } que vi en ${SITE_NAME}: ${SITE_URL}/anuncio/${listing.id}`;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
@@ -261,20 +258,20 @@ export default async function AnuncioPage({
           {/* Compra */}
           <div className="rounded-lg border p-4">
             <p className="text-sm font-medium">Vende: {storeName}</p>
-            {listing.city ? (
-              <p className="text-xs text-muted-foreground">
-                Entrega en {listing.city} o envío a convenir.
-              </p>
-            ) : null}
+            <p className="text-xs text-muted-foreground">
+              Envío a toda Colombia ({formatCOP(SHIPPING_COST_COP)})
+              {listing.city ? ` o recoge gratis en ${listing.city}` : ""}. Pago
+              seguro con Mercado Pago.
+            </p>
 
             {variants.length > 0 && (available || isOwner) ? (
               <div className="mt-3">
                 <BuyPanel
+                  listingId={listing.id}
                   variants={variants}
                   cardName={listing.card_name}
-                  listingUrl={`${SITE_URL}/anuncio/${listing.id}`}
-                  storeWhatsapp={owner?.whatsapp ?? null}
                   negotiable={listing.price_negotiable}
+                  paymentsEnabled={paymentsEnabled}
                   ownerView={isOwner}
                 />
               </div>
@@ -289,21 +286,18 @@ export default async function AnuncioPage({
                   <Link href={`/panel/${listing.id}/editar`}>Editar</Link>
                 </Button>
               </div>
-            ) : variants.length > 0 && available ? null : canBuy ? (
-              <Button asChild className="mt-3 w-full">
-                <a
-                  href={whatsappLink(owner!.whatsapp!, waMessage)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Comprar por WhatsApp
-                </a>
-              </Button>
+            ) : variants.length > 0 && available ? null : available &&
+              isDeck &&
+              listing.price_cop &&
+              paymentsEnabled ? (
+              <AddDeckToCart listingId={listing.id} />
             ) : (
               <p className="mt-3 text-sm text-muted-foreground">
-                {available
-                  ? "Pronto podrás comprar esta carta por WhatsApp."
-                  : "Esta carta ya no está disponible."}
+                {!available
+                  ? "Ya no está disponible."
+                  : paymentsEnabled
+                    ? "Este producto no se puede comprar en línea por ahora."
+                    : "Muy pronto podrás comprar en línea."}
               </p>
             )}
           </div>

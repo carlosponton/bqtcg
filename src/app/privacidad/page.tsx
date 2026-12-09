@@ -45,6 +45,11 @@ export default function PrivacidadPage() {
           registrados, reseñas y reportes.
         </li>
         <li>
+          <strong>Compras:</strong> nombre, correo, celular y, si eliges envío,
+          la dirección de entrega. Los datos de pago los maneja Mercado Pago;
+          nosotros solo recibimos el estado del pago.
+        </li>
+        <li>
           <strong>Técnicos:</strong> datos mínimos de sesión y registros de uso
           para operar y proteger el servicio.
         </li>
@@ -63,6 +68,10 @@ export default function PrivacidadPage() {
         <li>
           Enviarte avisos dentro de la plataforma y, si los activas, por correo.
         </li>
+        <li>
+          Procesar tus compras: confirmar el pago, preparar y enviar o entregar
+          tu pedido, y contactarte sobre él.
+        </li>
         <li>Prevenir fraude, abuso y usos que violen los Términos.</li>
       </ul>
 
@@ -75,7 +84,8 @@ export default function PrivacidadPage() {
         </li>
         <li>
           <strong>Encargados:</strong> Supabase (base de datos, autenticación y
-          almacenamiento), Vercel (alojamiento) y Resend (envío de correos), que
+          almacenamiento), Vercel (alojamiento), Mercado Pago (procesamiento de
+          pagos) y Resend (envío de correos), que
           tratan los datos por cuenta nuestra y bajo estándares de seguridad.
         </li>
         <li>No vendemos tus datos personales.</li>

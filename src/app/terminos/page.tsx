@@ -25,27 +25,33 @@ export default function TerminosPage() {
 
       <h2>1. Qué es {SITE_NAME}</h2>
       <p>
-        {SITE_NAME} es una plataforma comunitaria que conecta a personas
-        interesadas en <strong>vender, comprar o intercambiar</strong> cartas de
-        Pokémon TCG en Colombia, y en marcar cartas que están buscando. La
-        plataforma <strong>solo pone en contacto</strong> a los usuarios; la
-        negociación, el pago y la entrega ocurren directamente entre ellos, por
-        WhatsApp o en persona.
+        {SITE_NAME} es una tienda en línea de cartas de Pokémon TCG en
+        Colombia. Los productos los vende directamente la tienda. Cualquier
+        persona puede comprar (no hace falta cuenta); con cuenta, además, puedes
+        armar colecciones y decks.
       </p>
 
-      <h2>2. La plataforma no participa en las transacciones</h2>
+      <h2>2. Compras, pagos y entregas</h2>
       <ul>
         <li>
-          No procesamos pagos, no custodiamos dinero ni cartas y no ofrecemos
-          garantía, seguro ni servicio de intermediación (escrow).
+          Los precios están en pesos colombianos (COP). El pago se hace con
+          Mercado Pago (tarjeta, PSE o saldo de Mercado Pago); no recibimos ni
+          guardamos los datos de tu tarjeta o cuenta bancaria.
         </li>
         <li>
-          No verificamos la autenticidad, el estado ni la titularidad de las
-          cartas publicadas.
+          Al iniciar el pago apartamos las cartas por un tiempo limitado. Si el
+          pago no se completa a tiempo, vuelven a la venta. El pedido queda
+          confirmado cuando Mercado Pago aprueba el pago.
         </li>
         <li>
-          Cualquier acuerdo, disputa o incumplimiento es responsabilidad
-          exclusiva de las personas involucradas.
+          Puedes recibir tu pedido por envío a domicilio en Colombia (con el
+          costo indicado al pagar) o recogerlo en persona sin costo; te
+          contactamos al celular que indiques para coordinar.
+        </li>
+        <li>
+          Si un pago se aprueba y no podemos entregar el producto, te
+          devolvemos el dinero. Para dudas o reclamos escribe a{" "}
+          {CONTACT_EMAIL}.
         </li>
       </ul>
 

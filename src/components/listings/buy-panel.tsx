@@ -1,47 +1,71 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 import {
   formatCOP,
   variantKey,
   variantLabel,
-  whatsappLink,
   type LanguageVariant,
 } from "@/lib/listings";
+import { addToCart, lineId, useCart } from "@/lib/cart";
 import { Button } from "@/components/ui/button";
+import { QuantityStepper } from "@/components/cart/quantity-stepper";
 import { cn } from "@/lib/utils";
 
 /**
- * Compra de una carta suelta: el comprador elige idioma + acabado (cada
- * variante con su precio y stock) y el mensaje de WhatsApp lo menciona.
+ * Compra de una carta suelta: el comprador elige idioma + acabado + sello
+ * (cada variante con su precio y stock) y la cantidad, y la agrega al carrito.
  */
 export function BuyPanel({
+  listingId,
   variants,
   cardName,
-  listingUrl,
-  storeWhatsapp,
   negotiable,
+  paymentsEnabled,
   ownerView = false,
 }: {
+  listingId: string;
   variants: LanguageVariant[];
   cardName: string;
-  listingUrl: string;
-  /** null = la tienda no tiene WhatsApp en su perfil */
-  storeWhatsapp: string | null;
   negotiable: boolean;
+  /** false = falta configurar Mercado Pago */
+  paymentsEnabled: boolean;
   /** la tienda viendo su propio anuncio: sólo la lista, sin CTA */
   ownerView?: boolean;
 }) {
+  const router = useRouter();
+  const cart = useCart();
   const inStock = variants.filter((v) => v.quantity > 0);
   const [selected, setSelected] = useState<string | null>(
     inStock.length === 1 ? variantKey(inStock[0]) : null,
   );
+  const [qty, setQty] = useState(1);
   const choice = inStock.find((v) => variantKey(v) === selected) ?? null;
 
-  const message = choice
-    ? `Hola, quiero comprar "${cardName}" (${variantLabel(choice)}, ${formatCOP(choice.price_cop)}). Lo vi aquí: ${listingUrl}`
-    : "";
+  const inCart = choice
+    ? (cart.find((l) => lineId(l) === lineId({ listingId, variantKey: variantKey(choice) }))
+        ?.quantity ?? 0)
+    : 0;
+  const maxAdd = choice ? Math.max(0, choice.quantity - inCart) : 0;
+
+  function add(goToCart: boolean) {
+    if (!choice || maxAdd === 0) return;
+    addToCart(
+      { listingId, variantKey: variantKey(choice), quantity: Math.min(qty, maxAdd) },
+      choice.quantity,
+    );
+    setQty(1);
+    if (goToCart) {
+      router.push("/carrito");
+    } else {
+      toast.success(`${cardName} (${variantLabel(choice)}) agregada al carrito`, {
+        action: { label: "Ver carrito", onClick: () => router.push("/carrito") },
+      });
+    }
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -57,7 +81,10 @@ export function BuyPanel({
                 role="radio"
                 aria-checked={active}
                 disabled={soldOut || ownerView}
-                onClick={() => setSelected(key)}
+                onClick={() => {
+                  setSelected(key);
+                  setQty(1);
+                }}
                 className={cn(
                   "flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors",
                   active
@@ -93,24 +120,35 @@ export function BuyPanel({
         <p className="text-sm text-muted-foreground">
           Esta carta está agotada por ahora.
         </p>
-      ) : !storeWhatsapp ? (
+      ) : !paymentsEnabled ? (
         <p className="text-sm text-muted-foreground">
-          Pronto podrás comprar esta carta por WhatsApp.
+          Muy pronto podrás comprar en línea.
         </p>
-      ) : choice ? (
-        <Button asChild className="w-full">
-          <a
-            href={whatsappLink(storeWhatsapp, message)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Comprar por WhatsApp
-          </a>
-        </Button>
-      ) : (
+      ) : !choice ? (
         <Button className="w-full" disabled>
           Elige idioma y acabado
         </Button>
+      ) : maxAdd === 0 ? (
+        <Button className="w-full" variant="outline" onClick={() => router.push("/carrito")}>
+          Ya tienes todas las disponibles en el carrito
+        </Button>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {maxAdd > 1 ? (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm text-muted-foreground">Cantidad</span>
+              <QuantityStepper value={Math.min(qty, maxAdd)} max={maxAdd} onChange={setQty} />
+            </div>
+          ) : null}
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" size="lg" onClick={() => add(false)}>
+              Agregar al carrito
+            </Button>
+            <Button size="lg" onClick={() => add(true)}>
+              Comprar
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );

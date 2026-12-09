@@ -18,7 +18,7 @@ export const SITE_URL =
 export const CONTACT_EMAIL = "contacto@elcambistatcg.com";
 
 /** Fecha de la última actualización de los documentos legales. */
-export const LEGAL_UPDATED = "31 de agosto de 2026";
+export const LEGAL_UPDATED = "8 de diciembre de 2026";
 
 /** Edad mínima para usar la plataforma sin acompañamiento de un adulto. */
 export const MIN_AGE = 14;
@@ -139,3 +139,11 @@ export const PROTECTED_PREFIXES = [
   "/publicar",
   "/coleccion",
 ] as const;
+
+// --- Checkout (Mercado Pago) ------------------------------------------------
+
+/** Costo fijo de envío nacional (COP). Recoger en persona = gratis. */
+export const SHIPPING_COST_COP = 12000;
+
+/** Minutos que se aparta el stock mientras el comprador paga. */
+export const ORDER_RESERVATION_MINUTES = 30;
